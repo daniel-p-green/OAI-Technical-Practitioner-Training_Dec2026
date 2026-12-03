@@ -1,3 +1,5 @@
+import { downloadExport, markdownExport, pdfExport } from "/workbook-export.js";
+
 const sections = [...document.querySelectorAll("[data-activity]")];
 const links = [...document.querySelectorAll("#activities a")];
 const fields = [...document.querySelectorAll("[data-response]")];
@@ -8,6 +10,10 @@ const status = document.querySelector("#save-status");
 const storageId = document.querySelector('meta[name="workbook-storage"]').content;
 const storageKey = "tec01-v3:" + storageId;
 const legacyKey = "tec01-v2:" + storageId;
+const sidebarKey = "tec01-sidebar:" + storageId;
+const notebook = document.querySelector("#notebook");
+const sidebar = document.querySelector("#activity-sidebar");
+const sidebarToggle = document.querySelector(".sidebar-toggle");
 const blocks = [];
 const dirtyFields = new Set();
 
@@ -105,9 +111,32 @@ function showActivity() {
   return selected;
 }
 
+function showSidebar(visible) {
+  sidebar.hidden = !visible;
+  notebook.classList.toggle("sidebar-hidden", !visible);
+  sidebarToggle.setAttribute("aria-expanded", String(visible));
+  const label = visible ? "Hide activities" : "Show activities";
+  sidebarToggle.setAttribute("aria-label", label);
+  sidebarToggle.title = label;
+}
+
+try {
+  showSidebar(localStorage.getItem(sidebarKey) !== "hidden");
+} catch {
+  showSidebar(true);
+}
+sidebarToggle.addEventListener("click", () => {
+  showSidebar(sidebar.hidden);
+  try {
+    localStorage.setItem(sidebarKey, sidebar.hidden ? "hidden" : "visible");
+  } catch {
+    // The toggle still works when browser storage is unavailable.
+  }
+});
+
 window.addEventListener("hashchange", () => {
   showActivity().querySelector("h2").focus();
-  document.querySelector("#notebook").scrollIntoView();
+  notebook.scrollIntoView();
 });
 window.addEventListener("storage", event => {
   if (event.key !== storageKey) return;
@@ -124,40 +153,66 @@ document.querySelector("#save-notebook").addEventListener("click", () => {
   save("Saved. Your notebook is stored in this browser.");
 });
 
-document.querySelector("#export").addEventListener("click", () => {
-  const lines = ["# OpenAI Technical Practitioner Workbook", ""];
-  const details = participantFields
+document.querySelector("#resume-writing").addEventListener("click", () => {
+  const selected = sections.find(section => "#" + section.id === location.hash);
+  const recent = sections.findLast(section => [...section.querySelectorAll("[data-response]")].some(field => field.value.trim()));
+  const section = selected ?? recent ?? sections[0];
+  const next = [...section.querySelectorAll("[data-response]")].find(field => {
+    const label = field.labels[0].textContent.trim();
+    if (field.value.trim() || label === "Reason (optional note):") return false;
+    if (label !== "If conditional, what is missing?") return true;
+    const block = blocks.find(item => item.answers.includes(field));
+    const choice = block?.answers.find(answer => answer.tagName === "SELECT");
+    return choice?.value.startsWith("C ") ?? false;
+  });
+  if (section !== selected) {
+    history.pushState(null, "", "#" + section.id);
+    showActivity();
+  }
+  const target = next ?? section.querySelector("h2");
+  target.focus({ preventScroll: true });
+  target.scrollIntoView({ block: "center" });
+  if (!next) status.textContent = "No unanswered prompts in this activity.";
+});
+
+function exportData() {
+  const entries = fieldList => [...fieldList]
     .filter(field => field.value.trim())
-    .map(field => {
-      const value = field.value.trim().replaceAll("&", "&amp;").replace(/[\\`*_\[\]<>~]/g, "\\$&");
-      return "- **" + field.labels[0].textContent.trim() + ":** " + value;
-    });
-  if (details.length) lines.push(...details, "");
-  for (const section of sections) {
-    const answers = [...section.querySelectorAll("[data-response]")].filter(field => field.value.trim());
-    if (!answers.length) continue;
-    lines.push("## " + section.querySelector("h2").textContent.trim(), "");
-    let lastGroup = null;
-    for (const field of answers) {
-      if (field.dataset.group && field.dataset.group !== lastGroup) {
-        lines.push("### " + field.dataset.group, "");
-      }
-      lastGroup = field.dataset.group;
-      lines.push("**" + field.labels[0].textContent.trim() + "**", "", field.value.trim(), "");
-    }
-  }
-  if (lines.length === 2) {
+    .map(field => ({
+      group: field.dataset.group ?? "",
+      label: field.labels[0].textContent.trim(),
+      value: field.value.trim(),
+    }));
+  const details = entries(participantFields);
+  const activities = sections.map(section => ({
+    title: section.querySelector("h2").textContent.trim(),
+    answers: entries(section.querySelectorAll("[data-response]")),
+  })).filter(activity => activity.answers.length);
+  if (!details.length && !activities.length) {
     status.textContent = "Add participant details or an answer before downloading your notebook.";
-    return;
+    return null;
   }
-  const url = URL.createObjectURL(new Blob([lines.join("\n")], {type: "text/markdown;charset=utf-8"}));
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = "technical-practitioner-answers.md";
-  document.body.append(link);
-  link.click();
-  link.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  return { details, activities };
+}
+
+document.querySelector("#export").addEventListener("click", () => {
+  const data = exportData();
+  if (data) downloadExport(markdownExport(data), "md");
+});
+const pdfButton = document.querySelector("#export-pdf");
+pdfButton.addEventListener("click", async () => {
+  const data = exportData();
+  if (!data) return;
+  pdfButton.disabled = true;
+  status.textContent = "Preparing PDF…";
+  try {
+    downloadExport(await pdfExport(data), "pdf");
+    status.textContent = "PDF ready.";
+  } catch {
+    status.textContent = "Could not create the PDF. Try again or download Markdown.";
+  } finally {
+    pdfButton.disabled = false;
+  }
 });
 for (const block of document.querySelectorAll(".activity pre")) {
   const code = block.querySelector("code");
