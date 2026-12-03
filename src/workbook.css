@@ -57,7 +57,7 @@ a { color: inherit; }
 .download-options button { display: block; width: 100%; min-height: 42px; padding: .45rem .65rem; text-align: left; border: 0; border-radius: 6px; background: white; color: var(--ink); font: inherit; font-size: .9rem; cursor: pointer; }
 .download-options button:hover, .download-options button:focus-visible { background: var(--sky); }
 .download-options button:disabled { opacity: .65; cursor: wait; }
-.signout { font-size: .9rem; text-underline-offset: 3px; }
+.signout { grid-column: 1 / -1; justify-self: end; font-size: .9rem; text-underline-offset: 3px; }
 .skip { position: absolute; transform: translateY(-200%); background: white; padding: .65rem; z-index: 4; }
 .skip:focus { transform: none; }
 .hero { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(16rem, 1fr); align-items: start; gap: clamp(1.5rem, 5vw, 5rem); padding-block: clamp(2rem, 5vw, 4.25rem) 2.5rem; }

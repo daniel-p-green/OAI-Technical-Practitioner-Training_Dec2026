@@ -1,1 +1,1 @@
-{"name":"tec01-workbook","private":true,"type":"module","scripts":{"build":"python3 scripts/build.py"},"dependencies":{"pdfmake":"0.3.15"}}
+{"name":"tec01-workbook","private":true,"type":"module","scripts":{"build":"python3 scripts/build.py","test":"npm run build && node --test scripts/workbook-access.test.js"},"dependencies":{"pdfmake":"0.3.15"}}

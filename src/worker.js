@@ -1,4 +1,3 @@
-const requireChatGPTSignIn = false;
 const loginPath = "/signin-with-chatgpt?return_to=%2F";
 const sharedHeaders = {
   "Cache-Control": "private, no-store",
@@ -32,7 +31,7 @@ export default {
     const reply = (body, headers, status = 200) =>
       new Response(request.method === "HEAD" ? null : body, {status, headers});
 
-    if (requireChatGPTSignIn && (!accountId || !accountEmail)) {
+    if (!accountId || !accountEmail) {
       return pathname === "/"
         ? reply(signIn, htmlHeaders)
         : reply("Sign in required", sharedHeaders, 401);
@@ -55,12 +54,8 @@ export default {
     }
     if (pathname !== "/") return reply("Not found", sharedHeaders, 404);
 
-    const storageId = requireChatGPTSignIn ? await accountStorageId(accountId) : "development";
-    const page = workbook
-      .replace("__WORKBOOK_STORAGE_ID__", storageId)
-      .replace("__WORKBOOK_SIGN_OUT__", requireChatGPTSignIn
-        ? '<a class="signout" href="/signout-with-chatgpt?return_to=%2F" target="_top">Sign out</a>'
-        : "");
+    const storageId = await accountStorageId(accountId);
+    const page = workbook.replace("__WORKBOOK_STORAGE_ID__", storageId);
     return reply(page, htmlHeaders);
   },
 };
