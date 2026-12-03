@@ -179,6 +179,15 @@ __WORKBOOK_SIGN_OUT__
 <div>{"".join(section for section, _ in markup)}</div>
 </div>
 </main>
+<footer class="workshop-footer">
+<div class="frame footer-content">
+<div class="footer-brand">
+<img src="/openai-wordmark.svg" alt="OpenAI" width="132" height="59">
+<span>Confidential and proprietary</span>
+</div>
+<p>Training delivered by <strong>Imran Chowdhury</strong></p>
+</div>
+</footer>
 </body></html>"""
 
 output = ROOT / "dist"
@@ -189,6 +198,7 @@ payload = {
     "workbook": document,
     "css": (ROOT / "src/workbook.css").read_text(),
     "script": (ROOT / "src/workbook.js").read_text(),
+    "wordmark": (ROOT / "src/openai-wordmark.svg").read_text(),
 }
 worker = "\n".join(f"const {name} = {json.dumps(value)};" for name, value in payload.items())
 (output / "server/index.js").write_text(worker + "\n" + (ROOT / "src/worker.js").read_text())
