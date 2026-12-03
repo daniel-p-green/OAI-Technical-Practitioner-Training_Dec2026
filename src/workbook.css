@@ -87,6 +87,12 @@ blockquote { background: #f6f6f7; margin: .8rem 0; padding: .35rem 1rem; border-
 .step-controls .next { margin-left: auto; }
 .step-controls .previous { background: white; color: var(--ink); }
 .step-controls .previous:hover { background: #f6f6f7; }
+.workshop-footer { border-top: 1px solid var(--line); color: var(--muted); font-size: .875rem; }
+.footer-content, .footer-brand { display: flex; flex-wrap: wrap; align-items: center; }
+.footer-content { justify-content: space-between; column-gap: 1.5rem; padding-block: .35rem; }
+.footer-brand { column-gap: .4rem; }
+.footer-brand img { max-width: 100%; height: auto; }
+.footer-content p { margin-block: .6rem; }
 @media (max-width: 760px) {
   html { scroll-padding-top: 10rem; }
   .hero, .layout { grid-template-columns: minmax(0, 1fr); }
