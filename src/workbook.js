@@ -4,7 +4,8 @@ const sections = [...document.querySelectorAll("[data-activity]")];
 const links = [...document.querySelectorAll("#activities a")];
 const fields = [...document.querySelectorAll("[data-response]")];
 const participantFields = [...document.querySelectorAll("[data-participant]")];
-const notebookFields = [...fields, ...participantFields];
+const diagramFields = [...document.querySelectorAll("[data-diagram-field]")];
+const notebookFields = [...fields, ...participantFields, ...diagramFields];
 const progress = document.querySelector("#progress");
 const status = document.querySelector("#save-status");
 const storageId = document.querySelector('meta[name="workbook-storage"]').content;
@@ -14,17 +15,58 @@ const sidebarKey = "tec01-sidebar:" + storageId;
 const notebook = document.querySelector("#notebook");
 const sidebar = document.querySelector("#activity-sidebar");
 const sidebarToggle = document.querySelector(".sidebar-toggle");
+const downloadMenu = document.querySelector("#download-menu");
+const diagrams = new Map([...document.querySelectorAll("[data-diagram]")].map(diagram => [
+  diagram.closest("[data-activity]").id, diagram,
+]));
 const blocks = [];
 const dirtyFields = new Set();
+
+function fieldStorage(snapshot, field) {
+  if (field.hasAttribute("data-participant")) return snapshot.$participant;
+  if (field.hasAttribute("data-diagram-field")) return snapshot.$diagrams;
+  return snapshot;
+}
 
 function applyNotebook(snapshot) {
   for (const field of notebookFields) {
     if (dirtyFields.has(field)) continue;
-    const source = field.hasAttribute("data-participant") ? snapshot.$participant : snapshot;
+    const source = fieldStorage(snapshot, field);
     const value = typeof source?.[field.id] === "string" ? source[field.id] : "";
     const displayed = field.type === "text" ? value.replace(/\r\n?|\n/g, " ") : value;
     if (field.value !== displayed) field.value = displayed;
   }
+}
+
+function readDiagram(diagram) {
+  const inputs = [...diagram.querySelectorAll("[data-diagram-step]")];
+  const steps = inputs.map(input => input.value.trim() || input.placeholder);
+  const from = diagram.querySelector("select").value;
+  const condition = diagram.querySelector('[id$="-branch-condition"]').value.trim();
+  const destination = diagram.querySelector('[id$="-branch-destination"]').value.trim();
+  const branch = from !== "" && destination ? { from: Number(from), condition, destination } : null;
+  return { steps, branch, edited: inputs.some(input => input.value.trim()) || Boolean(branch) };
+}
+
+function renderDiagrams() {
+  for (const diagram of diagrams.values()) {
+    const { steps, branch } = readDiagram(diagram);
+    const nodes = diagram.querySelectorAll("[data-diagram-node]");
+    const origin = diagram.querySelector("select");
+    for (const [index, label] of steps.entries()) {
+      nodes[index].textContent = label;
+      origin.options[index + 1].textContent = (index + 1) + ". " + label;
+    }
+    diagram.querySelector("[data-diagram-branch]").hidden = !branch;
+    if (!branch) continue;
+    diagram.querySelector("[data-diagram-branch-from]").textContent = steps[branch.from];
+    diagram.querySelector("[data-diagram-branch-condition]").textContent = branch.condition;
+    diagram.querySelector("[data-diagram-branch-destination]").textContent = branch.destination;
+  }
+}
+
+function sectionStarted(section) {
+  return [...section.querySelectorAll("[data-response], [data-diagram-field]")].some(field => field.value.trim());
 }
 
 try {
@@ -38,7 +80,7 @@ try {
 function updateProgress() {
   let started = 0;
   for (const section of sections) {
-    const hasAnswers = [...section.querySelectorAll("[data-response]")].some(field => field.value.trim());
+    const hasAnswers = sectionStarted(section);
     const indicator = document.getElementById("state-" + section.id);
     indicator.textContent = hasAnswers ? "Started" : "";
     if (hasAnswers) started += 1;
@@ -48,14 +90,16 @@ function updateProgress() {
   for (const { button, answers } of blocks) {
     button.hidden = !answers.some(field => field.value.trim());
   }
+  renderDiagrams();
 }
 
 function persistNotebook(excludedFields = []) {
   try {
     const snapshot = JSON.parse(localStorage.getItem(storageKey) ?? localStorage.getItem(legacyKey) ?? "{}") ?? {};
     snapshot.$participant ??= {};
+    snapshot.$diagrams ??= {};
     for (const field of dirtyFields) {
-      const target = field.hasAttribute("data-participant") ? snapshot.$participant : snapshot;
+      const target = fieldStorage(snapshot, field);
       if (field.value.trim()) target[field.id] = field.value;
       else delete target[field.id];
     }
@@ -146,16 +190,28 @@ window.addEventListener("storage", event => {
 for (const field of notebookFields) {
   field.addEventListener("input", () => {
     dirtyFields.add(field);
-    save("Notebook saved in this browser.");
+    save("Autosaved");
   });
 }
 document.querySelector("#save-notebook").addEventListener("click", () => {
-  save("Saved. Your notebook is stored in this browser.");
+  save("Saved in this browser.");
+});
+
+function closeDownloadMenu() {
+  downloadMenu.open = false;
+  downloadMenu.querySelector("summary").focus();
+}
+
+downloadMenu.addEventListener("keydown", event => {
+  if (event.key === "Escape" && downloadMenu.open) closeDownloadMenu();
+});
+document.addEventListener("click", event => {
+  if (!downloadMenu.contains(event.target)) downloadMenu.open = false;
 });
 
 document.querySelector("#resume-writing").addEventListener("click", () => {
   const selected = sections.find(section => "#" + section.id === location.hash);
-  const recent = sections.findLast(section => [...section.querySelectorAll("[data-response]")].some(field => field.value.trim()));
+  const recent = sections.findLast(sectionStarted);
   const section = selected ?? recent ?? sections[0];
   const next = [...section.querySelectorAll("[data-response]")].find(field => {
     const label = field.labels[0].textContent.trim();
@@ -184,23 +240,27 @@ function exportData() {
       value: field.value.trim(),
     }));
   const details = entries(participantFields);
-  const activities = sections.map(section => ({
-    title: section.querySelector("h2").textContent.trim(),
-    answers: entries(section.querySelectorAll("[data-response]")),
-  })).filter(activity => activity.answers.length);
+  const activities = sections.flatMap(section => {
+    const answers = entries(section.querySelectorAll("[data-response]"));
+    const diagram = diagrams.has(section.id) ? readDiagram(diagrams.get(section.id)) : null;
+    if (!answers.length && !diagram?.edited) return [];
+    return [{ title: section.querySelector("h2").textContent.trim(), answers, diagram }];
+  });
   if (!details.length && !activities.length) {
-    status.textContent = "Add participant details or an answer before downloading your notebook.";
+    status.textContent = "Add an answer, diagram edit, or participant details to download.";
     return null;
   }
   return { details, activities };
 }
 
 document.querySelector("#export").addEventListener("click", () => {
+  closeDownloadMenu();
   const data = exportData();
   if (data) downloadExport(markdownExport(data), "md");
 });
 const pdfButton = document.querySelector("#export-pdf");
 pdfButton.addEventListener("click", async () => {
+  closeDownloadMenu();
   const data = exportData();
   if (!data) return;
   pdfButton.disabled = true;

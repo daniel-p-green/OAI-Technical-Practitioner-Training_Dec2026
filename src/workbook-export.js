@@ -1,6 +1,22 @@
 const title = "OpenAI Technical Practitioner Workbook";
 const fileStem = "technical-practitioner-answers";
 
+function mermaidDiagram({ steps, branch }) {
+  const label = value => value.replace(/["#&<>\[\]`|\\\r\n]/g, character => "#" + character.charCodeAt(0) + ";");
+  const lines = ["flowchart LR"];
+  for (const [index, step] of steps.entries()) {
+    const name = "step" + index;
+    lines.push('  ' + name + '["' + label(step) + '"]');
+    if (index > 0) lines.push("  step" + (index - 1) + " --> " + name);
+  }
+  if (branch) {
+    lines.push('  branch["' + label(branch.destination) + '"]');
+    const condition = branch.condition ? '|"'+ label(branch.condition) + '"|' : "";
+    lines.push("  step" + branch.from + " -.->" + condition + " branch");
+  }
+  return lines;
+}
+
 export function markdownExport({ details, activities }) {
   const lines = ["# " + title, ""];
   for (const { label, value } of details) {
@@ -11,6 +27,9 @@ export function markdownExport({ details, activities }) {
 
   for (const activity of activities) {
     lines.push("## " + activity.title, "");
+    if (activity.diagram) {
+      lines.push("### Workflow diagram", "", "```mermaid", ...mermaidDiagram(activity.diagram), "```", "");
+    }
     let previousGroup = "";
     for (const { group, label, value } of activity.answers) {
       if (group && group !== previousGroup) lines.push("### " + group, "");
@@ -19,6 +38,43 @@ export function markdownExport({ details, activities }) {
     }
   }
   return new Blob([lines.join("\n")], { type: "text/markdown;charset=utf-8" });
+}
+
+function pdfDiagram({ steps, branch }) {
+  const arrow = '<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 12 12"><path d="M1 6h10M7 2l4 4-4 4" fill="none" stroke="#55555c" stroke-width="1.2"/></svg>';
+  const row = [];
+  const widths = [];
+  for (const [index, label] of steps.entries()) {
+    if (index > 0) {
+      row.push({ svg: arrow, width: 12, alignment: "center" });
+      widths.push(12);
+    }
+    row.push({ text: label, fillColor: "#e8f6fd", color: "#12435b", bold: true, alignment: "center" });
+    widths.push("*");
+  }
+  const stack = [
+    { text: "Workflow diagram", style: "group" },
+    {
+      table: { widths, body: [row] },
+      layout: {
+        hLineWidth: () => 0, vLineWidth: () => 0,
+        paddingLeft: () => 4, paddingRight: () => 4,
+        paddingTop: () => 8, paddingBottom: () => 8,
+      },
+      fontSize: 9.5,
+    },
+  ];
+  if (branch) {
+    stack.push({
+      text: [
+        { text: "Branch from " + steps[branch.from], bold: true },
+        { text: " to " + branch.destination, color: "#593112" },
+        ...(branch.condition ? ["  (" + branch.condition + ")"] : []),
+      ],
+      margin: [0, 7, 0, 0],
+    });
+  }
+  return { stack, margin: [0, 0, 0, 9], unbreakable: true };
 }
 
 export function pdfDefinition({ details, activities }) {
@@ -31,6 +87,7 @@ export function pdfDefinition({ details, activities }) {
   }
   for (const activity of activities) {
     content.push({ text: activity.title, style: "activity", headlineLevel: 1 });
+    if (activity.diagram) content.push(pdfDiagram(activity.diagram));
     let previousGroup = "";
     for (const { group, label, value } of activity.answers) {
       if (group && group !== previousGroup) {
