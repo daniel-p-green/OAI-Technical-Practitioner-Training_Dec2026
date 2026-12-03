@@ -6,6 +6,10 @@ import shutil
 import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
+pdfmake = ROOT / "node_modules/pdfmake"
+if not (pdfmake / "build/pdfmake.min.js").is_file():
+    raise SystemExit("Install PDF build dependencies with npm ci --ignore-scripts, then run npm run build.")
+
 source = subprocess.check_output(
     ["pandoc", "-f", "gfm", "-t", "html", "--wrap=none", ROOT / "README.md"],
     text=True,
@@ -46,6 +50,7 @@ def activity_markup(index, slug, title, content):
     cell_title = ""
     pending_label = None
     in_cell = False
+    in_matched_runs = False
     paragraphs = []
     tone = "blue" if index in (3, 6) else "orange" if index in (0, 9) else "gray"
     rendered = [f'<section class="activity" id="{slug}" data-tone="{tone}" data-activity><h2 tabindex="-1">{title}</h2>']
@@ -73,6 +78,10 @@ def activity_markup(index, slug, title, content):
         return f'<div class="response"><label for="{field_id}">{label_html}</label>{control}</div>'
 
     for line in content.splitlines():
+        matched_run = re.fullmatch(r"<li><strong>[AB][1-3] \| Ticket [1-3]:</strong> …</li>", line)
+        if in_matched_runs and not matched_run:
+            rendered.append("</div>")
+            in_matched_runs = False
         heading = re.fullmatch(r'<h([34]) id="[^"]+">(.+)</h\1>', line)
         if heading:
             level, heading_title = heading.groups()
@@ -88,7 +97,10 @@ def activity_markup(index, slug, title, content):
             rendered.append(line)
         elif match := re.fullmatch(r"<li><strong>(.+)</strong> …</li>", line):
             label = unescape(match[1])
-            is_run_record = label.startswith("Predicted five-field response") or re.match(r"^[AB][1-3] \| Ticket ", label)
+            if matched_run and not in_matched_runs:
+                rendered.append('<div class="matched-runs">')
+                in_matched_runs = True
+            is_run_record = label.startswith("Predicted five-field response") or matched_run is not None
             rendered.append(field(label, short=not is_run_record))
         elif line in {"<ul>", "</ul>"}:
             continue
@@ -149,10 +161,18 @@ document = f"""<!doctype html>
 <body>
 <a class="skip" href="#notebook">Skip to activity</a>
 <header class="masthead"><div class="frame bar">
+<div class="workbook-brand">
+<button class="icon-button sidebar-toggle" type="button" aria-controls="activity-sidebar" aria-expanded="true" aria-label="Hide activities" title="Hide activities">
+<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+<rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="M9 5v14M5.7 9h1.1m-1.1 3h1.1"/>
+</svg>
+</button>
 <a class="brand" href="/">OpenAI Technical Practitioner</a>
+</div>
 <div class="actions">
 <button class="button" type="button" id="save-notebook">Save answers</button>
 <button class="button button-secondary" type="button" id="export">Download Markdown</button>
+<button class="button button-secondary" type="button" id="export-pdf">Download PDF</button>
 __WORKBOOK_SIGN_OUT__
 </div>
 </div>
@@ -172,11 +192,12 @@ __WORKBOOK_SIGN_OUT__
 <p id="progress-count">0 of {len(activities)} sections started</p>
 <progress id="progress" max="{len(activities)}" value="0" aria-labelledby="progress-count"></progress>
 <p class="storage-note">Your answers and participant details autosave in this browser.</p>
+<button class="button button-secondary" type="button" id="resume-writing">Resume writing</button>
 </div>
 </div>
 <div class="layout" id="notebook" tabindex="-1">
-<aside><h2 id="activities-title">Activities</h2><nav id="activities" aria-labelledby="activities-title"><ol>{navigation}</ol></nav></aside>
-<div>{"".join(section for section, _ in markup)}</div>
+<aside id="activity-sidebar"><h2 id="activities-title">Activities</h2><nav id="activities" aria-labelledby="activities-title"><ol>{navigation}</ol></nav></aside>
+<div class="activity-content">{"".join(section for section, _ in markup)}</div>
 </div>
 </main>
 <footer class="workshop-footer">
@@ -198,6 +219,12 @@ payload = {
     "workbook": document,
     "css": (ROOT / "src/workbook.css").read_text(),
     "script": (ROOT / "src/workbook.js").read_text(),
+    "exportScript": (ROOT / "src/workbook-export.js").read_text(),
+    "pdfEngine": "\n".join([
+        "/*\n" + (pdfmake / "LICENSE").read_text() + "\n*/",
+        (pdfmake / "build/pdfmake.min.js").read_text(),
+        (pdfmake / "build/vfs_fonts.js").read_text(),
+    ]),
     "wordmark": (ROOT / "src/openai-wordmark.svg").read_text(),
 }
 worker = "\n".join(f"const {name} = {json.dumps(value)};" for name, value in payload.items())

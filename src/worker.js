@@ -44,6 +44,12 @@ export default {
     if (pathname === "/workbook.js") {
       return reply(script, {...sharedHeaders, "Content-Type": "text/javascript; charset=utf-8"});
     }
+    if (pathname === "/workbook-export.js") {
+      return reply(exportScript, {...sharedHeaders, "Content-Type": "text/javascript; charset=utf-8"});
+    }
+    if (pathname === "/pdf-engine.js") {
+      return reply(pdfEngine, {...sharedHeaders, "Content-Type": "text/javascript; charset=utf-8"});
+    }
     if (pathname === "/openai-wordmark.svg") {
       return reply(wordmark, {...sharedHeaders, "Content-Type": "image/svg+xml"});
     }
