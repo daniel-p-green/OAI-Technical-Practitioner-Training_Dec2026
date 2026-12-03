@@ -1,0 +1,151 @@
+from html import escape, unescape
+from pathlib import Path
+import json
+import re
+import shutil
+import subprocess
+
+ROOT = Path(__file__).resolve().parents[1]
+source = subprocess.check_output(
+    ["pandoc", "-f", "gfm", "-t", "html", "--wrap=none", ROOT / "README.md"],
+    text=True,
+)
+intro, *parts = re.split(r'<h2 id="(start-here-tool-setup|[1-9]-[^"]+)">([^<]+)</h2>\n', source)
+intro = intro.split('<h2 id="in-this-pack">', 1)[0].split("</h1>", 1)[1]
+intro = intro.replace("<p><strong>Half-day workshop</strong></p>", "").strip()
+activities = list(zip(parts[::3], parts[1::3], parts[2::3], strict=True))
+assert len(activities) == 10
+
+choices = {
+    "Choice:": ["R — Required", "C — Conditional", "N — Not needed now"],
+    "My selected response:": ["Pause", "Narrow scope", "Return to manual review"],
+    "My decision:": ["Ready for limited pilot", "Not ready", "Specialist validation before pilot"],
+}
+
+def activity_markup(index, slug, title, content):
+    counter = 0
+    group = ""
+    cell_title = ""
+    pending_label = None
+    in_cell = False
+    paragraphs = []
+    tone = "blue" if index in (3, 6) else "orange" if index in (0, 9) else "gray"
+    rendered = [f'<section class="activity" id="{slug}" data-tone="{tone}" data-activity><h2 tabindex="-1">{title}</h2>']
+
+    def field(label):
+        nonlocal counter
+        counter += 1
+        field_id = f"{slug}-{counter}"
+        label_html = escape(label)
+        attributes = f'id="{field_id}" data-response data-group="{escape(group, quote=True)}"'
+        if label in choices:
+            options = '<option value="">Choose an option</option>'
+            options += "".join(f"<option>{escape(option)}</option>" for option in choices[label])
+            control = f'<select {attributes}>{options}</select>'
+        else:
+            control = f'<textarea {attributes} rows="2"></textarea>'
+        return f'<div class="response"><label for="{field_id}">{label_html}</label>{control}</div>'
+
+    for line in content.splitlines():
+        heading = re.fullmatch(r'<h([34]) id="[^"]+">(.+)</h\1>', line)
+        if heading:
+            level, heading_title = heading.groups()
+            pending_label = None
+            paragraphs.clear()
+            group = unescape(heading_title)
+            if level == "3":
+                if in_cell:
+                    rendered.append("</article>")
+                rendered.append('<article class="cell">')
+                cell_title = group
+                in_cell = True
+            rendered.append(line)
+        elif match := re.fullmatch(r"<li><strong>(.+)</strong> …</li>", line):
+            rendered.append(field(unescape(match[1])))
+        elif line in {"<ul>", "</ul>"}:
+            continue
+        elif (match := re.fullmatch(r"<p><strong>(.+)</strong></p>", line)):
+            pending_label = unescape(match[1])
+            rendered.append(line)
+        elif line == "<p>…</p>":
+            if pending_label:
+                rendered.pop()
+                label = pending_label
+            elif paragraphs and paragraphs[-1].startswith("<p><strong>"):
+                label = unescape(re.search(r"<strong>(.+?)</strong>", paragraphs[-1])[1]) + " notes"
+            else:
+                label = "Your response" if group else "Your notes"
+            rendered.append(field(label))
+            pending_label = None
+        else:
+            pending_label = None
+            paragraphs.append(line)
+            rendered.append(line)
+            if line == "</blockquote>" and cell_title == "Propose the sales team’s route":
+                rendered.append(field("Your tentative sales route"))
+
+    if in_cell:
+        rendered.append("</article>")
+    rendered.append('<div class="step-controls">')
+    if index > 0:
+        rendered.append(f'<a class="button previous" href="#{activities[index-1][0]}">Previous activity</a>')
+    if index < len(activities) - 1:
+        rendered.append(f'<a class="button next" href="#{activities[index+1][0]}">Next activity</a>')
+    rendered.append("</div></section>")
+    assert counter > 0
+    return "\n".join(rendered), counter
+
+navigation = "".join(
+    f'<li><a href="#{slug}"><span class="number">{index-1 if index > 1 else "·"}</span><span>{title.split(". ",1)[-1]}</span>'
+    f'<small id="state-{slug}"></small></a></li>'
+    for index, (slug, title, _) in enumerate(activities, 1)
+)
+markup = [activity_markup(index, *activity) for index, activity in enumerate(activities)]
+document = f"""<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="workbook-storage" content="__WORKBOOK_STORAGE_ID__">
+<title>OpenAI Technical Practitioner Workbook</title>
+<link rel="stylesheet" href="/workbook.css">
+<script type="module" src="/workbook.js"></script>
+</head>
+<body>
+<a class="skip" href="#notebook">Skip to activity</a>
+<header class="masthead"><div class="frame bar">
+<a class="brand" href="/">OpenAI Technical Practitioner</a>
+<div class="actions">
+<button class="button" type="button" id="export">Download answers (.md)</button>
+<a class="signout" href="/signout-with-chatgpt?return_to=%2F" target="_top">Sign out</a>
+</div>
+</div></header>
+<main class="frame">
+<div class="hero">
+<div class="hero-copy"><p class="eyebrow">Half-day workshop</p><h1>Activity workbook</h1>{intro}</div>
+<div class="progress-card">
+<h2>Your notebook</h2>
+<p id="progress-count">0 of {len(activities)} sections started</p>
+<progress id="progress" max="{len(activities)}" value="0" aria-labelledby="progress-count"></progress>
+<p class="status" id="save-status" role="status">Answers are saved in this browser. Download a copy to continue in Codex.</p>
+</div>
+</div>
+<div class="layout" id="notebook" tabindex="-1">
+<aside><h2 id="activities-title">Activities</h2><nav id="activities" aria-labelledby="activities-title"><ol>{navigation}</ol></nav></aside>
+<div>{"".join(section for section, _ in markup)}</div>
+</div>
+</main>
+</body></html>"""
+
+output = ROOT / "dist"
+(output / "server").mkdir(parents=True, exist_ok=True)
+(output / ".openai").mkdir(exist_ok=True)
+shutil.copyfile(ROOT / ".openai/hosting.json", output / ".openai/hosting.json")
+payload = {
+    "workbook": document,
+    "css": (ROOT / "src/workbook.css").read_text(),
+    "script": (ROOT / "src/workbook.js").read_text(),
+}
+worker = "\n".join(f"const {name} = {json.dumps(value)};" for name, value in payload.items())
+(output / "server/index.js").write_text(worker + "\n" + (ROOT / "src/worker.js").read_text())
+print(f"Built {len(markup)} sections with {sum(count for _, count in markup)} response fields.")

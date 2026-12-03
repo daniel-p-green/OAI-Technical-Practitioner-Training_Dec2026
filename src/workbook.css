@@ -1,0 +1,97 @@
+@font-face {
+  font-family: "OpenAI Sans";
+  src: url("https://cdn.openai.com/common/fonts/openai-sans/OpenAISans-Regular.woff2") format("woff2");
+  font-display: swap;
+}
+@font-face {
+  font-family: "OpenAI Sans";
+  src: url("https://cdn.openai.com/common/fonts/openai-sans/OpenAISans-Semibold.woff2") format("woff2");
+  font-weight: 600;
+  font-display: swap;
+}
+:root {
+  color-scheme: light;
+  --ink: #0d0d0d;
+  --muted: #55555c;
+  --line: #dedee2;
+  --sky: #e8f6fd;
+  --sky-line: #acdcef;
+  --accent: #126280;
+  font: 1rem/1.55 "OpenAI Sans", "Helvetica Neue", Arial, sans-serif;
+  color: var(--ink);
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+[hidden] { display: none !important; }
+a { color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+.frame { width: min(1200px, 90%); margin-inline: auto; }
+.masthead { border-bottom: 1px solid var(--line); }
+.bar { min-height: 72px; display: flex; flex-wrap: wrap; gap: .6rem 1.25rem; justify-content: space-between; align-items: center; padding-block: .85rem; }
+.brand { font-weight: 600; text-decoration: none; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem 1rem; }
+.button { display: inline-flex; align-items: center; justify-content: center; min-height: 42px; padding: .55rem 1rem; text-decoration: none; border: 1px solid var(--ink); border-radius: 999px; background: var(--ink); color: white; font: 600 .9rem/1.3 "OpenAI Sans", system-ui, sans-serif; cursor: pointer; }
+.button:hover { background: #393939; }
+.signout { font-size: .9rem; text-underline-offset: 3px; }
+.skip { position: absolute; transform: translateY(-200%); background: white; padding: .65rem; z-index: 2; }
+.skip:focus { transform: none; }
+.hero { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(16rem, 1fr); align-items: start; gap: clamp(1.5rem, 5vw, 5rem); padding-block: clamp(2rem, 5vw, 4.25rem) 2.5rem; }
+h1,h2,h3,h4 { letter-spacing: -.035em; line-height: 1.15; font-weight: 600; }
+h1 { font-size: clamp(2.65rem, 5.8vw, 5rem); letter-spacing: -.06em; margin: .42rem 0 1rem; }
+.eyebrow { margin: 0; font-size: .875rem; font-weight: 600; }
+.hero-copy > p { margin-block: .65rem; color: #3f3f43; max-width: 63ch; }
+.progress-card { background: var(--sky); border: 1px solid var(--sky-line); border-radius: 14px; padding: 1.35rem; margin-top: .5rem; }
+.progress-card h2 { font-size: 1.4rem; margin: 0 0 .75rem; }
+.progress-card p { margin: .5rem 0; }
+progress { width: 100%; height: .7rem; accent-color: var(--accent); }
+.status { min-height: 2.8em; color: var(--muted); font-size: .875rem; }
+.layout { display: grid; grid-template-columns: minmax(14rem, .36fr) minmax(0, 1fr); gap: clamp(1.5rem, 4.4vw, 4.25rem); border-top: 1px solid var(--line); padding-block: 1.5rem 3.5rem; }
+aside { align-self: start; position: sticky; top: 1rem; }
+aside h2 { margin-top: .4rem; font-size: 1.2rem; }
+nav ol { list-style: none; padding: 0; margin: 0; }
+nav a { display: grid; grid-template-columns: 1.65rem 1fr; align-items: baseline; padding: .63rem .7rem; min-height: 44px; border-radius: 7px; text-decoration: none; line-height: 1.3; }
+nav a:hover { background: #f6f6f7; }
+nav a[aria-current] { background: var(--sky); color: #12435b; font-weight: 600; }
+nav .number { font-variant-numeric: tabular-nums; }
+nav small { grid-column: 2; color: var(--muted); }
+nav small:empty { display: none; }
+.activity > h2 { font-size: clamp(1.95rem, 4vw, 3.25rem); margin: .2rem 0 1.25rem; }
+.activity p { max-width: 72ch; }
+.cell { padding: 1.25rem clamp(.95rem, 2.5vw, 1.55rem); border: 1px solid var(--line); border-radius: 12px; margin-top: 1rem; }
+.cell > :first-child { margin-top: 0; }
+.cell > :last-child { margin-bottom: 0; }
+.cell h3 { font-size: 1.4rem; }
+.cell h4 { font-size: 1.1rem; margin: 1.4rem 0 .6rem; }
+.cell h4 + p { margin-top: 0; }
+.response { display: grid; gap: .45rem; margin: .85rem 0; }
+.response label { font-size: .94rem; font-weight: 600; }
+textarea,select { width: 100%; border: 1px solid #bdbdc6; border-radius: 8px; padding: .62rem .7rem; font: inherit; background: #fafafa; color: inherit; }
+textarea { min-height: 4.75rem; resize: vertical; }
+select { max-width: 28rem; min-height: 44px; }
+blockquote { background: #f6f6f7; margin: .8rem 0; padding: .35rem 1rem; border-left: 3px solid #b0def1; }
+.step-controls { border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 1rem; justify-content: space-between; padding-top: 1rem; margin-top: 1.5rem; }
+.step-controls .next { margin-left: auto; }
+.step-controls .previous { background: white; color: var(--ink); }
+.step-controls .previous:hover { background: #f6f6f7; }
+@media (max-width: 760px) {
+  .hero, .layout { grid-template-columns: minmax(0, 1fr); }
+  .hero { gap: .8rem; }
+  aside { position: static; }
+  nav ol { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11.5rem), 1fr)); gap: .2rem; }
+}
+
+
+/* The deck uses white panels and color at the edge of each exercise. */
+.masthead { border-top: 5px solid transparent; border-image: linear-gradient(90deg,#82cdeb 0%,#b4e2f5 28%,#ff94b6 59%,#ff7619 100%) 1; }
+.progress-card { background: white; border-color: var(--line); border-top: 5px solid #ff7619; }
+.cell { border-radius: 6px; border-top: 3px solid #777; }
+.activity[data-tone="blue"] .cell { border-top-color: #91d3f2; }
+.activity[data-tone="orange"] .cell { border-top-color: #ff7619; }
+.activity details { border: 1px solid var(--line); border-left: 4px solid #ed89aa; border-radius: 6px; margin: 1rem 0; padding: .75rem 1rem; }
+.activity summary { cursor: pointer; font-weight: 600; min-height: 28px; }
+.activity pre { margin: 0 0 1rem; padding: .9rem; white-space: pre-wrap; overflow-wrap: anywhere; background: var(--sky); border: 1px solid var(--sky-line); border-radius: 6px; line-height: 1.55; }
+.copy { background: white; border: 1px solid #a8b8bf; border-radius: 6px; color: #12435b; cursor: pointer; font: inherit; font-size: .88rem; padding: .38rem .7rem; margin: .25rem 0 .5rem; min-height: 40px; }
+.copy:hover { background: var(--sky); }
+.activity table { width: 100%; border-collapse: collapse; margin-block: .7rem 1rem; font-size: .94rem; }
+.activity th, .activity td { padding: .55rem .6rem; text-align: left; border-bottom: 1px solid var(--line); vertical-align: top; }
+.activity th { background: #f5f5f5; }

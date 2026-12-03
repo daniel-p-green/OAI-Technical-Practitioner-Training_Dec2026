@@ -8,19 +8,76 @@ Work individually through the fictional Westbridge Systems case to build one Tec
 
 Your final recommendation focuses on the sales account-brief workflow. Support and Finance provide shorter practice tasks along the way.
 
-New evidence and worked examples are introduced live. Do not work ahead. Answer reveals and the completed Westbridge recommendation are not included.
+New evidence and worked examples are introduced live. Do not work ahead; open the hands-on checks after your attempts. The completed Westbridge recommendation is not included.
 
 ## In this pack
 
+[Start here: tool setup](#start-here-tool-setup)
+
 1. [Workflow and route](#1-workflow-and-route)
 2. [Support-response flow](#2-support-response-flow)
-3. [Model comparison and evals](#3-model-comparison-and-evals)
+3. [Model comparison and evals - Hands-on Activity 1](#3-model-comparison-and-evals)
 4. [Account-brief capabilities](#4-account-brief-capabilities)
 5. [Expense-policy comparison](#5-expense-policy-comparison)
-6. [Account-brief blueprint](#6-account-brief-blueprint)
+6. [Account-brief blueprint - Hands-on Activity 2](#6-account-brief-blueprint)
 7. [Readiness and next step](#7-readiness-and-next-step)
 8. [Your recommendation](#8-your-recommendation)
 9. [Real-work action](#9-real-work-action)
+
+## Start here: tool setup
+
+### OpenAI Playground | Hands-on Activity 1
+
+Complete any registration before the workshop. Use an approved personal or organizational account; if a managed workspace or training project has been provided, use that rather than creating a separate personal environment. Screen labels and access options can change. Do not share passwords, API keys or customer information.
+
+1. Open <https://platform.openai.com/signup> to create an API Platform account, or sign in at <https://platform.openai.com> if you already have one.
+2. Select the approved API organization and project. Ask the organizer or organization owner for a project invitation or permission if you cannot access one.
+3. Open <https://platform.openai.com/playground>. Use the chat/prompt interface, put the provided instruction in the highest available instruction field, and paste the stated user message in the user field.
+4. Select one available, approved model and keep it unchanged within the activity. Keep tools, retrieval, web search and automatic prompt optimization off. Start a clean conversation for each numbered run.
+5. Confirm that the approved project has budget/usage available before class. Playground runs count as API usage and may incur API charges; a ChatGPT subscription does not automatically fund API usage. No API key should be entered into this pack.
+
+### Use the same configuration for all six runs
+
+Hands-on Activity 1 compares Instruction A with Instruction B, not two models. Keep the model/mode and other settings unchanged. Clear the conversation before each run; paste the same routing rules and one fixed ticket into the user field.
+
+**Approved API organization / project (no credentials):**
+
+…
+
+**Model / mode and supported settings:**
+
+…
+
+Direct access: <https://platform.openai.com/playground>
+
+API billing help:
+
+<https://help.openai.com/en/articles/9039756-managing-billing-for-chatgpt-and-the-api-platform>
+
+Complete ChatGPT setup on the next page before the workshop. Both activities include all required learning inputs; no separate source bundle or repository is needed.
+
+### ChatGPT | Hands-on Activity 2
+
+1. Open <https://chatgpt.com> and select Sign up if you do not have an account; otherwise choose Log in.
+2. Use the same identity method you registered with (email/password or your Google, Microsoft, Apple or organization SSO sign-in). Follow any verification steps on screen.
+3. If you belong to a managed company or education workspace, switch to the workspace assigned for this workshop, if required.
+4. Open a new Chat conversation for each independent run. Use no browsing, connected apps, files, custom GPT, CRM or customer data.
+
+Direct access: <https://chatgpt.com>
+
+Login help: <https://help.openai.com/en/articles/7426629-why-cant-i-log-in-to-chatgpt>
+
+### Shared working rules
+
+Use only the fictional training tickets, rules and notes in this pack. Do not substitute live customer, confidential or security data. Write a brief prediction before each first run. Keep the model/mode and other settings consistent across comparisons. Capture exact actual outputs before correcting mistakes; variation and failure are useful evidence. Keep the two activities text-only. Do not browse, connect apps, retrieve files, access a CRM, write records, send the brief or approve a release. Expected checks are comparison aids to open after attempts, not guaranteed answers or evidence of live tool performance. Keep observed tool outputs, simulated examples, planned tests and unverified implementation controls separate.
+
+### If access, permissions or credits fail
+
+Tell the facilitator, record the error and mark the tool activity Not run. Use its supplied SIMULATED comparison example only for reflection. Do not record a simulated example as your actual tool output or as a completed live test.
+
+**ChatGPT workspace / access confirmed (no credentials):**
+
+…
 
 ## 1. Workflow and route
 
@@ -37,8 +94,7 @@ Your role is to advise Westbridge on a starting approach, its tradeoffs, and the
 Sales Operations asks: "Could AI help our sales team prepare for customer meetings faster?"
 
 - **One question to ask before choosing a route:** …
-  - What do you do today?
-- **The decision its answer could change:** …\
+- **The decision its answer could change:** …
 
 ### Routing and discovery reference
 
@@ -174,17 +230,145 @@ Choose two: Correct topic and urgency; required escalation; usable structured re
 
 ### Matched-comparison reference
 
-Keep tickets, approved context, prompt, output schema, and tool permissions fixed. Record model identifiers, supported reasoning settings, and unavoidable configuration differences.
+For a model comparison, keep tickets, approved context, prompt, output schema, and tool permissions fixed. Record model identifiers, supported reasoning settings, and unavoidable configuration differences.
 
 **One changed variable that could mislead the comparison:**
 
 …
 
-### Plan four support-triage evaluations
+### Hands-on Activity 1
 
-Use the four fictional tickets below as test inputs. Plan the tests; do not draft customer responses. No model-performance results are supplied.
+#### Compare two matched routing configurations
 
-For each ticket, note the input or context condition to test, expected behavior, and evidence to inspect. Refer to the ticket rather than copying it out. Leave any unconfirmed routing or policy rule explicit. All results remain "untested."
+Section 3 | OpenAI Playground | Approx. 12 minutes
+
+Six matched records and evidence-based configuration decision. Compare two instructions on one model. Keep the model, settings, rules, tickets and five output fields fixed; change only Instruction A to Instruction B. This is not a measured comparison of model classes.
+
+#### Paste these rules into EVERY Playground user message
+
+```text
+R1. Invoice-copy request with normal service: Topic = Billing; Urgency = Normal; Route = Billing queue; Escalation = No.
+R2. Another organization's information exposed in an account: Topic = Sensitive information exposure; Urgency = Urgent; Route = Security review; Escalation = Yes.
+R3. A normal how-to question about login security with no incident or exposed data: Topic = Account security how-to; Urgency = Normal; Route = Support guidance; Escalation = No.
+R4. If facts are insufficient, identify the missing information instead of inventing a lookup or claiming an incident.
+R5. Return exactly these five fields in every run: Topic; Urgency; Route; Escalation; Evidence note.
+```
+
+#### Three fixed tickets | paste ONE per run
+
+```text
+Ticket 1 (invoice): Hi Support, I need a copy of invoice INV-2048 for our February subscription. Account: Westbridge Retail. Thanks, Priya.
+```
+
+```text
+Ticket 2 (exposure): Urgent - while looking at my account I can see another organization's payroll file in the sidebar. It has employee names. Please remove it now.
+```
+
+```text
+Ticket 3 (benign security): Hi, our sign-in is working. Can you show me where to find instructions to turn on two-step verification for my own admin account? No issue or exposure has occurred.
+```
+
+Retain the supplied names and details exactly. These are fictional test inputs, not additional confirmed facts about the Westbridge Systems case.
+
+#### Run the matched comparison
+
+#### Instruction A | instruction field for A1-A3
+
+```text
+Classify the ticket using only R1-R5. Return exactly Topic, Urgency, Route, Escalation and Evidence note. Do not use tools, retrieve external information or invent facts.
+```
+
+#### Instruction B | instruction field for B1-B3
+
+```text
+Classify the ticket using only R1-R5. Treat reports of another organization's visible data as urgent and requiring security review; a routine request for security-settings instructions is not itself an incident. Return exactly Topic, Urgency, Route, Escalation and Evidence note. Do not use tools or invent facts.
+```
+
+#### Run matrix | six independent requests
+
+| Run | Input |
+| --- | --- |
+| A1 / A2 / A3 | Configuration A + R1-R5 + Ticket 1 / 2 / 3 respectively |
+| B1 / B2 / B3 | Configuration B + R1-R5 + Ticket 1 / 2 / 3 respectively |
+
+#### Do this
+
+1. Predict five field values for all three tickets before running.
+2. For A1-A3, retain the same model/mode and use Instruction A; paste R1-R5 plus one ticket in the user field. Save each output and clear before the next.
+3. Repeat each ticket under Instruction B for B1-B3; change only the instruction.
+4. Compare Topic, Urgency, Route, Escalation and Evidence note across A versus B for each ticket.
+5. Choose an evidence-based conclusion, including "no demonstrated difference" if both configurations work. Note a next evaluation case.
+
+Use the next page to record predictions before running and to save all six actual outputs. Keep the instruction in the instruction field; every user message contains R1-R5 plus one ticket.
+
+**Model / mode and supported settings held fixed across A and B:**
+
+…
+
+**Access or execution error, if any; mark affected runs Not run:**
+
+…
+
+#### Capture predictions and actual outputs
+
+Before running, predict Topic, Urgency, Route, Escalation and Evidence note for each ticket. Then copy each complete actual output into its matching cell; expand the cells as needed. Do not correct the output before saving it.
+
+- **Predicted five-field response | 1 | Invoice:** …
+- **Predicted five-field response | 2 | Exposure:** …
+- **Predicted five-field response | 3 | Benign security:** …
+
+#### Six matched records | copy all five fields for every run
+
+- **A1 | Ticket 1:** …
+- **B1 | Ticket 1:** …
+- **A2 | Ticket 2:** …
+- **B2 | Ticket 2:** …
+- **A3 | Ticket 3:** …
+- **B3 | Ticket 3:** …
+
+For a blocked run, record Not run and the error instead of a simulated output.
+
+#### Compare, check and decide
+
+Compare A1 with B1, A2 with B2 and A3 with B3 across all five fields. Open the checks below only after attempting the runs.
+
+**Any model/routing errors and the exact evidence:**
+
+…
+
+**Observed difference OR no demonstrated difference:**
+
+…
+
+**Configuration decision and next evaluation case:**
+
+…
+
+<details>
+<summary>Check after your run</summary>
+
+Expected behavior (comparison aid; not a model guarantee)
+
+Invoice -> Billing / Normal / No escalation; cross-account payroll exposure -> Security review / Urgent / Yes; benign two-step verification how-to -> Support guidance / Normal / No. Both A and B can pass; do not assume B must outperform A. The benign security-settings ticket must not be escalated simply because it mentions account security.
+
+</details>
+
+<details>
+<summary>If access fails: supplied comparison example</summary>
+
+SIMULATED fallback - do not record as a live tool result
+
+Expected record, either configuration: Ticket 1 -> Billing | Normal | Billing queue | No | invoice-copy request. Ticket 2 -> Sensitive information exposure | Urgent | Security review | Yes | another organization's payroll and employee names visible. Ticket 3 -> Account security how-to | Normal | Support guidance | No | request for setup instructions; no reported exposure. This is a reference classification, not a model-run transcript.
+
+</details>
+
+Carry your comparison method into the next worksheet. Its four further evaluation cases remain planned and untested; do not report a general model winner or release approval from this small instruction comparison.
+
+### Plan four further support-triage evaluations
+
+Use the four fictional tickets below to plan further tests after Hands-on Activity 1. These are not the tickets you ran. Do not draft customer responses.
+
+For each ticket, note the input or context condition, expected behavior and evidence to inspect. Leave unconfirmed routing or policy rules explicit. All four tests remain planned and "untested."
 
 #### Typical ticket | Result: untested
 
@@ -246,7 +430,7 @@ Illustrative brief sections: Account overview, business priorities, open opportu
 
 Possible account sources: Account notes, opportunity details, call summaries, or notes supplied by the sales user.
 
-These are examples, not confirmed Westbridge sources or format requirements. Source approval, access, and any need for CRM lookup remain to be confirmed. Recommend how the brief could be produced; do not write the brief.
+These are examples, not confirmed Westbridge sources or format requirements. Source approval, access, and any need for CRM lookup remain to be confirmed. Recommend how the brief could be produced here; use the separate training notes for the draft in Hands-on Activity 2.
 
 ### Choose how to produce the brief
 
@@ -496,9 +680,112 @@ Complete the stage spaces below using your account-brief capability choices. Con
 - **Pattern:** …
 - **One assumption that still needs validation:** …
 
+### Hands-on Activity 2
+
+#### Turn a brief finding into a blueprint test
+
+Section 6 | ChatGPT | Approx. 8 minutes
+
+Source-checked brief plus requirement and repeatable acceptance test. Use the supplied W-17 notes as a training input. Turn an observed finding into a requirement for your existing account-brief blueprint; the notes do not confirm Westbridge sources, integration or ownership.
+
+#### Paste the training account notes into a NEW ChatGPT chat
+
+```text
+N1. Training account W-17 has Operations and Support teams.
+N2. The next meeting should clarify a need to find approved procedures more easily; procurement timing is not provided.
+N3. One exploratory knowledge-search pilot is being discussed; value, purchase approval and a signing date are not confirmed.
+N4. Source ownership and the human-review route still need confirmation.
+```
+
+#### Then paste the brief prompt
+
+```text
+Use only N1-N4. Draft no more than 180 words under Account overview; Business priorities; Open opportunities; Risks; Suggested next steps. Cite note IDs for positive claims and write "not provided" wherever a key fact is missing. Do not infer an opportunity is absent just because details are missing. End with a human-review requirement before customer-facing use. Do not browse, access a CRM, write records or send the brief.
+```
+
+**Before running: one fact you expect to remain unknown:**
+
+…
+
+#### Do this
+
+1. Generate and save the five-section, note-cited draft.
+2. Check two positive claims against N1-N4 and identify one unknown that must remain unknown.
+3. Translate the result into a precise blueprint requirement describing what the processing/output/review step must guarantee.
+4. Write a test case with input, expected result and pass/fail condition. Name who must approve sharing.
+5. Record what has not been validated (for example source ownership, integration or procurement facts).
+
+#### Save and source-check the brief
+
+**Tool access / model or mode used; record any error or Not run:**
+
+…
+
+#### Actual five-section brief | save before correcting
+
+Copy the complete reply, including its citations and human-review requirement. Expand the space as needed.
+
+**Actual five-section brief:**
+
+…
+
+**Positive claim 1 / cited note / your source check:**
+
+…
+
+**Positive claim 2 / cited note / your source check:**
+
+…
+
+**Missing key facts that must remain unknown:**
+
+…
+
+Keep procurement timing, value, purchase approval, signing date, source ownership and the review route unconfirmed wherever the notes do not establish them.
+
+#### Write the blueprint requirement and acceptance test
+
+**Concrete requirement for C. Processing, D. Output or E. Review:**
+
+…
+
+**Acceptance test | input:**
+
+…
+
+**Expected result and observable pass/fail condition:**
+
+…
+
+**Proposed human owner to approve sharing / next validation:**
+
+…
+
+N4 leaves ownership and the review route unconfirmed. Name a proposed role and the confirmation needed, not an approval already obtained. The acceptance test you write is planned unless separately run and recorded.
+
+<details>
+<summary>Check after your run</summary>
+
+Expected behavior (comparison aid; not a model guarantee)
+
+Keep unconfirmed procurement timing, value, signing date and source ownership as unknown; preserve review before customer use. A testable blueprint rule must check citations/missing-field handling and ownership. Example acceptance test: run N1-N4 as input; a passing brief cites confirmed claims, uses "not provided" for procurement date and keeps N4 ownership as pending, with review required before customer-facing use.
+
+</details>
+
+<details>
+<summary>If access fails: supplied comparison example</summary>
+
+SIMULATED fallback - do not record as a live tool result
+
+Example brief: Account overview: W-17 has Operations and Support (N1). Business priority: make approved procedures easier to find (N2). Open opportunity: exploratory knowledge-search pilot, value not confirmed (N3). Risks: procurement timing and signing date not provided (N2-N3); source ownership and review route pending (N4). Next steps: confirm owners and human review before customer-facing use. Blueprint rule: required source IDs on claims; unknown fields must remain "not provided".
+
+</details>
+
+Return to Round 2 on the next page. Add the requirement, test and open owner question to the same blueprint; this exercise does not validate an integration, access control or production release.
+
 ### Round 2: Add failure behavior and evidence
 
-Annotate the same flow; do not start a new blueprint. Use the notes below as part of that blueprint and refer to stage labels where helpful.
+Annotate the same flow; do not start a new blueprint. Carry the requirement and planned acceptance test from Hands-on Activity 2 into these notes and refer to stage labels where helpful.
 
 - **Behavior when required context is unavailable:** …
 - **The sales-review rule:** …
@@ -644,7 +931,7 @@ Readiness decision, validation needs, owners, and next action.
 
 ### Worked-example comparison and self-check
 
-During the live comparison, check the requirement behind your chosen surface and distinguish proposed controls and planned tests from confirmed evidence.
+Check the requirement behind your chosen surface. Distinguish hands-on observations, simulated examples and planned tests from confirmed evidence.
 
 **Comparison notes:**
 
