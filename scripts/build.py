@@ -119,6 +119,11 @@ document = f"""<!doctype html>
 <button class="button" type="button" id="export">Download answers (.md)</button>
 __WORKBOOK_SIGN_OUT__
 </div>
+</div>
+<div class="frame participant-details" role="group" aria-label="Participant details">
+<label for="participant-name">Name<input type="text" id="participant-name" data-participant autocomplete="name"></label>
+<label for="training-location">Training location<input type="text" id="training-location" data-participant></label>
+<label for="training-date">Date<input type="date" id="training-date" data-participant></label>
 </div></header>
 <main class="frame">
 <div class="hero">
@@ -127,7 +132,8 @@ __WORKBOOK_SIGN_OUT__
 <h2>Your notebook</h2>
 <p id="progress-count">0 of {len(activities)} sections started</p>
 <progress id="progress" max="{len(activities)}" value="0" aria-labelledby="progress-count"></progress>
-<p class="status" id="save-status" role="status">Answers are saved in this browser. Download a copy to continue in Codex.</p>
+<p class="status" id="save-status" role="status">Your notebook saves automatically in this browser.</p>
+<button class="button" type="button" id="save-notebook">Save notebook</button>
 </div>
 </div>
 <div class="layout" id="notebook" tabindex="-1">
