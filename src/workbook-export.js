@@ -68,15 +68,23 @@ export function pdfDefinition({ details, activities }) {
 
 let enginePromise;
 function getPdfEngine() {
+  if (globalThis.pdfMake?.createPdf) return Promise.resolve(globalThis.pdfMake);
   if (!enginePromise) {
     enginePromise = new Promise((resolve, reject) => {
       const script = document.createElement("script");
       script.src = "/pdf-engine.js";
+      const fail = message => {
+        clearTimeout(timeout);
+        script.remove();
+        reject(new Error(message));
+      };
+      const timeout = setTimeout(() => fail("PDF engine timed out"), 12000);
       script.addEventListener("load", () => {
+        clearTimeout(timeout);
         if (globalThis.pdfMake?.createPdf) resolve(globalThis.pdfMake);
-        else reject(new Error("PDF engine unavailable"));
+        else fail("PDF engine unavailable");
       }, { once: true });
-      script.addEventListener("error", () => reject(new Error("PDF engine could not load")), { once: true });
+      script.addEventListener("error", () => fail("PDF engine could not load"), { once: true });
       document.head.append(script);
     }).catch(error => {
       enginePromise = undefined;

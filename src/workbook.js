@@ -111,6 +111,10 @@ function showActivity() {
   return selected;
 }
 
+function sectionStarted(section) {
+  return [...section.querySelectorAll("[data-response]")].some(field => field.value.trim());
+}
+
 function showSidebar(visible) {
   sidebar.hidden = !visible;
   notebook.classList.toggle("sidebar-hidden", !visible);
@@ -153,11 +157,8 @@ document.querySelector("#save-notebook").addEventListener("click", () => {
   save("Saved. Your notebook is stored in this browser.");
 });
 
-document.querySelector("#resume-writing").addEventListener("click", () => {
-  const selected = sections.find(section => "#" + section.id === location.hash);
-  const recent = sections.findLast(section => [...section.querySelectorAll("[data-response]")].some(field => field.value.trim()));
-  const section = selected ?? recent ?? sections[0];
-  const next = [...section.querySelectorAll("[data-response]")].find(field => {
+function unansweredPrompt(section) {
+  return [...section.querySelectorAll("[data-response]")].find(field => {
     const label = field.labels[0].textContent.trim();
     if (field.value.trim() || label === "Reason (optional note):") return false;
     if (label !== "If conditional, what is missing?") return true;
@@ -165,6 +166,15 @@ document.querySelector("#resume-writing").addEventListener("click", () => {
     const choice = block?.answers.find(answer => answer.tagName === "SELECT");
     return choice?.value.startsWith("C ") ?? false;
   });
+}
+
+document.querySelector("#resume-writing").addEventListener("click", () => {
+  const selected = sections.find(section => "#" + section.id === location.hash);
+  const started = sections.filter(sectionStarted);
+  const preferred = selected ?? started.at(-1) ?? sections[0];
+  const candidates = [preferred, ...started.filter(section => section !== preferred)];
+  const next = candidates.map(unansweredPrompt).find(Boolean);
+  const section = next?.closest("[data-activity]") ?? preferred;
   if (section !== selected) {
     history.pushState(null, "", "#" + section.id);
     showActivity();
@@ -172,7 +182,7 @@ document.querySelector("#resume-writing").addEventListener("click", () => {
   const target = next ?? section.querySelector("h2");
   target.focus({ preventScroll: true });
   target.scrollIntoView({ block: "center" });
-  if (!next) status.textContent = "No unanswered prompts in this activity.";
+  if (!next) status.textContent = "No unanswered prompts in your started activities.";
 });
 
 function exportData() {

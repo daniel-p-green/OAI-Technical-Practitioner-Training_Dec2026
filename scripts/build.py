@@ -6,6 +6,10 @@ import shutil
 import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
+pdfmake = ROOT / "node_modules/pdfmake"
+if not (pdfmake / "build/pdfmake.min.js").is_file():
+    raise SystemExit("Install PDF build dependencies with npm ci --ignore-scripts, then run npm run build.")
+
 source = subprocess.check_output(
     ["pandoc", "-f", "gfm", "-t", "html", "--wrap=none", ROOT / "README.md"],
     text=True,
@@ -211,7 +215,6 @@ output = ROOT / "dist"
 (output / "server").mkdir(parents=True, exist_ok=True)
 (output / ".openai").mkdir(exist_ok=True)
 shutil.copyfile(ROOT / ".openai/hosting.json", output / ".openai/hosting.json")
-pdfmake = ROOT / "node_modules/pdfmake"
 payload = {
     "workbook": document,
     "css": (ROOT / "src/workbook.css").read_text(),
