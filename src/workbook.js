@@ -16,7 +16,8 @@ function applyNotebook(snapshot) {
     if (dirtyFields.has(field)) continue;
     const source = field.hasAttribute("data-participant") ? snapshot.$participant : snapshot;
     const value = typeof source?.[field.id] === "string" ? source[field.id] : "";
-    if (field.value !== value) field.value = value;
+    const displayed = field.type === "text" ? value.replace(/\r\n?|\n/g, " ") : value;
+    if (field.value !== displayed) field.value = displayed;
   }
 }
 
