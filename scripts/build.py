@@ -116,15 +116,19 @@ document = f"""<!doctype html>
 <header class="masthead"><div class="frame bar">
 <a class="brand" href="/">OpenAI Technical Practitioner</a>
 <div class="actions">
-<button class="button" type="button" id="export">Download answers (.md)</button>
+<button class="button" type="button" id="save-notebook">Save answers</button>
+<button class="button button-secondary" type="button" id="export">Download Markdown</button>
 __WORKBOOK_SIGN_OUT__
 </div>
 </div>
+<p class="frame save-status" id="save-status" role="status"></p>
+</header>
+<div class="participant-strip">
 <div class="frame participant-details" role="group" aria-label="Participant details">
 <label for="participant-name">Name<input type="text" id="participant-name" data-participant autocomplete="name"></label>
 <label for="training-location">Training location<input type="text" id="training-location" data-participant></label>
 <label for="training-date">Date<input type="date" id="training-date" data-participant></label>
-</div></header>
+</div></div>
 <main class="frame">
 <div class="hero">
 <div class="hero-copy"><p class="eyebrow">Half-day workshop</p><h1>Activity workbook</h1>{intro}</div>
@@ -132,8 +136,7 @@ __WORKBOOK_SIGN_OUT__
 <h2>Your notebook</h2>
 <p id="progress-count">0 of {len(activities)} sections started</p>
 <progress id="progress" max="{len(activities)}" value="0" aria-labelledby="progress-count"></progress>
-<p class="status" id="save-status" role="status">Your notebook saves automatically in this browser.</p>
-<button class="button" type="button" id="save-notebook">Save notebook</button>
+<p class="storage-note">Your answers and participant details autosave in this browser.</p>
 </div>
 </div>
 <div class="layout" id="notebook" tabindex="-1">
