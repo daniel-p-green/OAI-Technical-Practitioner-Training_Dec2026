@@ -231,7 +231,6 @@ document = f"""<!doctype html>
 <button type="button" id="export">Download Markdown</button>
 </div>
 </details>
-__WORKBOOK_SIGN_OUT__
 </div>
 </div>
 </header>
@@ -240,6 +239,7 @@ __WORKBOOK_SIGN_OUT__
 <label for="participant-name">Name<input type="text" id="participant-name" data-participant autocomplete="name"></label>
 <label for="training-location">Training location<input type="text" id="training-location" data-participant></label>
 <label for="training-date">Date<input type="date" id="training-date" data-participant></label>
+<a class="signout" href="/signout-with-chatgpt?return_to=%2F" target="_top">Sign out</a>
 </div></div>
 <main class="frame">
 <div class="hero">
