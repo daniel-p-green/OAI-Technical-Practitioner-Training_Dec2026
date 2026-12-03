@@ -42,6 +42,54 @@ starter_blanks = {
         "Question that could change the choice", "How the answer could change the choice",
     ),
 }
+diagram_steps = {
+    "2-support-response-flow": (
+        "Support platform", "AI", "Support platform", "Support-agent review", "Sending decision",
+    ),
+    "6-account-brief-blueprint": (
+        "Request", "Approved context", "Processing", "Output", "Sales review",
+    ),
+}
+
+
+def starter_diagram(slug):
+    steps = diagram_steps[slug]
+    diagram_id = f"{slug}-diagram"
+    nodes = "".join(
+        f'<li><span data-diagram-node>{escape(label)}</span></li>' for label in steps
+    )
+    controls = "".join(
+        f'<label>Step {index}<input id="{diagram_id}-step-{index}" type="text" '
+        f'data-diagram-field data-diagram-step maxlength="56" placeholder="{escape(label, quote=True)}"></label>'
+        for index, label in enumerate(steps, 1)
+    )
+    options = "".join(
+        f'<option value="{index}">{index + 1}. {escape(label)}</option>'
+        for index, label in enumerate(steps)
+    )
+    return f"""<div class="flow-diagram" data-diagram>
+<figure aria-labelledby="{diagram_id}-title">
+<figcaption id="{diagram_id}-title">Starter diagram</figcaption>
+<ol class="flow-steps">{nodes}</ol>
+<div class="flow-branch" data-diagram-branch hidden>
+<span class="flow-branch-from" data-diagram-branch-from></span>
+<span class="flow-branch-arrow" aria-hidden="true">→</span>
+<span class="flow-branch-to"><span data-diagram-branch-condition></span><strong data-diagram-branch-destination></strong></span>
+</div>
+</figure>
+<details class="flow-editor">
+<summary>Edit diagram</summary>
+<div class="flow-fields">{controls}</div>
+<fieldset>
+<legend>Optional branch</legend>
+<div class="flow-fields">
+<label>Branch from<select id="{diagram_id}-branch-origin" data-diagram-field><option value="">Choose a step</option>{options}</select></label>
+<label>Condition<input id="{diagram_id}-branch-condition" type="text" data-diagram-field maxlength="72"></label>
+<label>Destination or action<input id="{diagram_id}-branch-destination" type="text" data-diagram-field maxlength="84"></label>
+</div>
+</fieldset>
+</details>
+</div>"""
 
 def activity_markup(index, slug, title, content):
     counter = 0
@@ -95,6 +143,8 @@ def activity_markup(index, slug, title, content):
                 cell_title = group
                 in_cell = True
             rendered.append(line)
+            if slug == "6-account-brief-blueprint" and group == "Round 1: Connect the flow":
+                rendered.append(starter_diagram(slug))
         elif match := re.fullmatch(r"<li><strong>(.+)</strong> …</li>", line):
             label = unescape(match[1])
             if matched_run and not in_matched_runs:
@@ -128,6 +178,8 @@ def activity_markup(index, slug, title, content):
             pending_label = None
             paragraphs.append(line)
             rendered.append(line)
+            if slug == "2-support-response-flow" and line.startswith("<p>Prepared flow:"):
+                rendered.append(starter_diagram(slug))
             if line == "</blockquote>" and cell_title == "Propose the sales team’s route":
                 rendered.append(field("Your tentative sales route"))
 
@@ -167,16 +219,21 @@ document = f"""<!doctype html>
 <rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="M9 5v14M5.7 9h1.1m-1.1 3h1.1"/>
 </svg>
 </button>
-<a class="brand" href="/">OpenAI Technical Practitioner</a>
+<a class="brand" href="/" aria-label="OpenAI Technical Practitioner workbook"><span class="brand-full">OpenAI Technical Practitioner</span><span class="brand-short">TEC01</span></a>
 </div>
+<p class="save-status" id="save-status" role="status"></p>
 <div class="actions">
-<button class="button" type="button" id="save-notebook">Save answers</button>
-<button class="button button-secondary" type="button" id="export">Download Markdown</button>
-<button class="button button-secondary" type="button" id="export-pdf">Download PDF</button>
+<button class="button save-button" type="button" id="save-notebook" aria-label="Save answers"><span>Save<span class="save-suffix"> answers</span></span></button>
+<details class="download-menu" id="download-menu">
+<summary class="button button-secondary">Download</summary>
+<div class="download-options">
+<button type="button" id="export-pdf">Download PDF</button>
+<button type="button" id="export">Download Markdown</button>
+</div>
+</details>
 __WORKBOOK_SIGN_OUT__
 </div>
 </div>
-<p class="frame save-status" id="save-status" role="status"></p>
 </header>
 <div class="participant-strip">
 <div class="frame participant-details" role="group" aria-label="Participant details">
@@ -206,7 +263,10 @@ __WORKBOOK_SIGN_OUT__
 <img src="/openai-wordmark.svg" alt="OpenAI" width="132" height="59">
 <span>Confidential and proprietary</span>
 </div>
+<div class="footer-credits">
 <p>Training delivered by <strong>Imran Chowdhury</strong></p>
+<p>Interactive Notebook built by <a href="https://www.linkedin.com/in/danielpgreen/">Daniel Green</a></p>
+</div>
 </div>
 </footer>
 </body></html>"""
