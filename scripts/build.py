@@ -21,9 +21,27 @@ choices = {
     "My selected response:": ["Pause", "Narrow scope", "Return to manual review"],
     "My decision:": ["Ready for limited pilot", "Not ready", "Specialist validation before pilot"],
 }
+short_standalone_labels = {
+    "Approved API organization / project (no credentials):",
+    "Model / mode and supported settings:",
+    "ChatGPT workspace / access confirmed (no credentials):",
+    "Model / mode and supported settings held fixed across A and B:",
+    "Before running: one fact you expect to remain unknown:",
+    "Workflow or upcoming handoff:",
+    "By (day and time within 48 hours):",
+}
+starter_blanks = {
+    "<p>My tentative starting surface is …, assuming ….</p>": (
+        "Tentative starting surface", "Assumption",
+    ),
+    "<p>The answer to … could change this choice because ….</p>": (
+        "Question that could change the choice", "How the answer could change the choice",
+    ),
+}
 
 def activity_markup(index, slug, title, content):
     counter = 0
+    inline_counter = 0
     group = ""
     cell_title = ""
     pending_label = None
@@ -32,18 +50,26 @@ def activity_markup(index, slug, title, content):
     tone = "blue" if index in (3, 6) else "orange" if index in (0, 9) else "gray"
     rendered = [f'<section class="activity" id="{slug}" data-tone="{tone}" data-activity><h2 tabindex="-1">{title}</h2>']
 
-    def field(label):
-        nonlocal counter
-        counter += 1
-        field_id = f"{slug}-{counter}"
+    def field(label, *, short=False, inline=False):
+        nonlocal counter, inline_counter
+        if inline:
+            inline_counter += 1
+            field_id = f"{slug}-blank-{inline_counter}"
+        else:
+            counter += 1
+            field_id = f"{slug}-{counter}"
         label_html = escape(label)
         attributes = f'id="{field_id}" data-response data-group="{escape(group, quote=True)}"'
         if label in choices:
             options = '<option value="">Choose an option</option>'
             options += "".join(f"<option>{escape(option)}</option>" for option in choices[label])
             control = f'<select {attributes}>{options}</select>'
+        elif short:
+            control = f'<input type="text" {attributes}>'
         else:
             control = f'<textarea {attributes} rows="2"></textarea>'
+        if inline:
+            return f'<span class="response inline-blank"><label class="sr-only" for="{field_id}">{label_html}</label>{control}</span>'
         return f'<div class="response"><label for="{field_id}">{label_html}</label>{control}</div>'
 
     for line in content.splitlines():
@@ -61,7 +87,9 @@ def activity_markup(index, slug, title, content):
                 in_cell = True
             rendered.append(line)
         elif match := re.fullmatch(r"<li><strong>(.+)</strong> …</li>", line):
-            rendered.append(field(unescape(match[1])))
+            label = unescape(match[1])
+            is_run_record = label.startswith("Predicted five-field response") or re.match(r"^[AB][1-3] \| Ticket ", label)
+            rendered.append(field(label, short=not is_run_record))
         elif line in {"<ul>", "</ul>"}:
             continue
         elif (match := re.fullmatch(r"<p><strong>(.+)</strong></p>", line)):
@@ -75,8 +103,15 @@ def activity_markup(index, slug, title, content):
                 label = unescape(re.search(r"<strong>(.+?)</strong>", paragraphs[-1])[1]) + " notes"
             else:
                 label = "Your response" if group else "Your notes"
-            rendered.append(field(label))
+            rendered.append(field(label, short=label in short_standalone_labels))
             pending_label = None
+        elif line in starter_blanks:
+            chunks = line.split("…")
+            inputs = (
+                field(label, short=True, inline=True) + following
+                for label, following in zip(starter_blanks[line], chunks[1:], strict=True)
+            )
+            rendered.append(chunks[0] + "".join(inputs))
         else:
             pending_label = None
             paragraphs.append(line)
@@ -93,7 +128,7 @@ def activity_markup(index, slug, title, content):
         rendered.append(f'<a class="button next" href="#{activities[index+1][0]}">Next activity</a>')
     rendered.append("</div></section>")
     assert counter > 0
-    return "\n".join(rendered), counter
+    return "\n".join(rendered), counter + inline_counter
 
 navigation = "".join(
     f'<li><a href="#{slug}"><span class="number">{index-1 if index > 1 else "·"}</span><span>{title.split(". ",1)[-1]}</span>'
@@ -116,10 +151,19 @@ document = f"""<!doctype html>
 <header class="masthead"><div class="frame bar">
 <a class="brand" href="/">OpenAI Technical Practitioner</a>
 <div class="actions">
-<button class="button" type="button" id="export">Download answers (.md)</button>
+<button class="button" type="button" id="save-notebook">Save answers</button>
+<button class="button button-secondary" type="button" id="export">Download Markdown</button>
 __WORKBOOK_SIGN_OUT__
 </div>
-</div></header>
+</div>
+<p class="frame save-status" id="save-status" role="status"></p>
+</header>
+<div class="participant-strip">
+<div class="frame participant-details" role="group" aria-label="Participant details">
+<label for="participant-name">Name<input type="text" id="participant-name" data-participant autocomplete="name"></label>
+<label for="training-location">Training location<input type="text" id="training-location" data-participant></label>
+<label for="training-date">Date<input type="date" id="training-date" data-participant></label>
+</div></div>
 <main class="frame">
 <div class="hero">
 <div class="hero-copy"><p class="eyebrow">Half-day workshop</p><h1>Activity workbook</h1>{intro}</div>
@@ -127,7 +171,7 @@ __WORKBOOK_SIGN_OUT__
 <h2>Your notebook</h2>
 <p id="progress-count">0 of {len(activities)} sections started</p>
 <progress id="progress" max="{len(activities)}" value="0" aria-labelledby="progress-count"></progress>
-<p class="status" id="save-status" role="status">Answers are saved in this browser. Download a copy to continue in Codex.</p>
+<p class="storage-note">Your answers and participant details autosave in this browser.</p>
 </div>
 </div>
 <div class="layout" id="notebook" tabindex="-1">
