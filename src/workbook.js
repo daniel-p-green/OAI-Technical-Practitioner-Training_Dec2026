@@ -2,24 +2,32 @@ const sections = [...document.querySelectorAll("[data-activity]")];
 const links = [...document.querySelectorAll("#activities a")];
 const fields = [...document.querySelectorAll("[data-response]")];
 const participantFields = [...document.querySelectorAll("[data-participant]")];
+const notebookFields = [...fields, ...participantFields];
 const progress = document.querySelector("#progress");
 const status = document.querySelector("#save-status");
-const storageKey = "tec01-v2:" + document.querySelector('meta[name="workbook-storage"]').content;
+const storageId = document.querySelector('meta[name="workbook-storage"]').content;
+const storageKey = "tec01-v3:" + storageId;
+const legacyKey = "tec01-v2:" + storageId;
 const blocks = [];
+const dirtyFields = new Set();
 
-try {
-  const saved = JSON.parse(localStorage.getItem(storageKey) || "{}");
-  for (const field of fields) {
-    if (typeof saved?.[field.id] === "string") field.value = saved[field.id];
+function applyNotebook(snapshot) {
+  for (const field of notebookFields) {
+    if (dirtyFields.has(field)) continue;
+    const source = field.hasAttribute("data-participant") ? snapshot.$participant : snapshot;
+    const value = typeof source?.[field.id] === "string" ? source[field.id] : "";
+    if (field.value !== value) field.value = value;
   }
-  for (const field of participantFields) {
-    const value = saved?.$participant?.[field.id];
-    if (typeof value === "string") field.value = value;
-  }
-} catch {
-  status.textContent = "Saved answers could not be loaded on this browser.";
 }
 
+try {
+  const current = localStorage.getItem(storageKey);
+  const snapshot = JSON.parse(current ?? localStorage.getItem(legacyKey) ?? "{}") ?? {};
+  applyNotebook(snapshot);
+  if (current === null) localStorage.setItem(storageKey, JSON.stringify(snapshot));
+} catch {
+  status.textContent = "Saved notebook could not be loaded or migrated in this browser.";
+}
 function updateProgress() {
   let started = 0;
   for (const section of sections) {
@@ -36,14 +44,18 @@ function updateProgress() {
 }
 
 function persistNotebook(excludedFields = []) {
-  const snapshot = Object.fromEntries(
-    fields
-      .filter(field => field.value.trim() && !excludedFields.includes(field))
-      .map(field => [field.id, field.value])
-  );
-  snapshot.$participant = Object.fromEntries(participantFields.map(field => [field.id, field.value]));
   try {
+    const snapshot = JSON.parse(localStorage.getItem(storageKey) ?? localStorage.getItem(legacyKey) ?? "{}") ?? {};
+    snapshot.$participant ??= {};
+    for (const field of dirtyFields) {
+      const target = field.hasAttribute("data-participant") ? snapshot.$participant : snapshot;
+      if (field.value.trim()) target[field.id] = field.value;
+      else delete target[field.id];
+    }
+    for (const field of excludedFields) delete snapshot[field.id];
     localStorage.setItem(storageKey, JSON.stringify(snapshot));
+    dirtyFields.clear();
+    applyNotebook(snapshot);
     return true;
   } catch {
     status.textContent = "Browser storage is unavailable. Download your notebook before leaving.";
@@ -52,8 +64,8 @@ function persistNotebook(excludedFields = []) {
 }
 
 function save(message) {
-  updateProgress();
   if (persistNotebook() && status.textContent !== message) status.textContent = message;
+  updateProgress();
 }
 
 for (const section of sections) {
@@ -73,7 +85,6 @@ for (const section of sections) {
     button.addEventListener("click", () => {
       if (!window.confirm("Clear answers in “" + label + "”?")) return;
       if (!persistNotebook(answers)) return;
-      for (const field of answers) field.value = "";
       updateProgress();
       status.textContent = "Block cleared.";
       answers[0].focus();
@@ -97,8 +108,16 @@ window.addEventListener("hashchange", () => {
   showActivity().querySelector("h2").focus();
   document.querySelector("#notebook").scrollIntoView();
 });
-for (const field of [...fields, ...participantFields]) {
-  field.addEventListener("input", () => save("Notebook saved in this browser."));
+window.addEventListener("storage", event => {
+  if (event.key !== storageKey) return;
+  applyNotebook(JSON.parse(event.newValue ?? "{}") ?? {});
+  updateProgress();
+});
+for (const field of notebookFields) {
+  field.addEventListener("input", () => {
+    dirtyFields.add(field);
+    save("Notebook saved in this browser.");
+  });
 }
 document.querySelector("#save-notebook").addEventListener("click", () => {
   save("Saved. Your notebook is stored in this browser.");
@@ -108,7 +127,10 @@ document.querySelector("#export").addEventListener("click", () => {
   const lines = ["# OpenAI Technical Practitioner Workbook", ""];
   const details = participantFields
     .filter(field => field.value.trim())
-    .map(field => "- **" + field.labels[0].textContent.trim() + ":** " + field.value.trim());
+    .map(field => {
+      const value = field.value.trim().replaceAll("&", "&amp;").replace(/[\\`*_\[\]<>~]/g, "\\$&");
+      return "- **" + field.labels[0].textContent.trim() + ":** " + value;
+    });
   if (details.length) lines.push(...details, "");
   for (const section of sections) {
     const answers = [...section.querySelectorAll("[data-response]")].filter(field => field.value.trim());
