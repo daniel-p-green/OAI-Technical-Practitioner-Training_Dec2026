@@ -1,3 +1,4 @@
+const requireChatGPTSignIn = false;
 const loginPath = "/signin-with-chatgpt?return_to=%2F";
 const sharedHeaders = {
   "Cache-Control": "private, no-store",
@@ -14,6 +15,11 @@ const signIn = `<!doctype html><html lang="en"><meta charset="utf-8"><meta name=
 <style>body{margin:0;color:#0d0d0d;font:1rem/1.5 system-ui,sans-serif}header{border-top:5px solid #ff7619;padding:1.3rem max(6vw,1.25rem);border-bottom:1px solid #dedee2;font-weight:600}main{width:min(46rem,88vw);margin:10vh auto}h1{font-size:clamp(2.75rem,7vw,5.5rem);letter-spacing:-.06em;line-height:1;font-weight:500;margin:0 0 1.3rem}p{color:#3f3f43}a{display:inline-block;margin-top:1rem;padding:.7rem 1.15rem;border-radius:999px;color:white;background:#0d0d0d;text-decoration:none}a:focus-visible{outline:2px solid #126280;outline-offset:4px}</style>
 <header>Technical Practitioner Workshop</header><main><h1>Activity workbook</h1><p>Sign in with ChatGPT to open the workshop notebook.</p><a href="${loginPath}" target="_top">Sign in with ChatGPT</a></main></html>`;
 
+async function accountStorageId(accountId) {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(accountId));
+  return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
+}
+
 export default {
   async fetch(request) {
     const { pathname } = new URL(request.url);
@@ -26,7 +32,7 @@ export default {
     const reply = (body, headers, status = 200) =>
       new Response(request.method === "HEAD" ? null : body, {status, headers});
 
-    if (!accountId || !accountEmail) {
+    if (requireChatGPTSignIn && (!accountId || !accountEmail)) {
       return pathname === "/"
         ? reply(signIn, htmlHeaders)
         : reply("Sign in required", sharedHeaders, 401);
@@ -40,8 +46,12 @@ export default {
     }
     if (pathname !== "/") return reply("Not found", sharedHeaders, 404);
 
-    const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(accountId));
-    const storageId = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
-    return reply(workbook.replace("__WORKBOOK_STORAGE_ID__", storageId), htmlHeaders);
+    const storageId = requireChatGPTSignIn ? await accountStorageId(accountId) : "development";
+    const page = workbook
+      .replace("__WORKBOOK_STORAGE_ID__", storageId)
+      .replace("__WORKBOOK_SIGN_OUT__", requireChatGPTSignIn
+        ? '<a class="signout" href="/signout-with-chatgpt?return_to=%2F" target="_top">Sign out</a>'
+        : "");
+    return reply(page, htmlHeaders);
   },
 };

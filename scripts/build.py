@@ -117,7 +117,7 @@ document = f"""<!doctype html>
 <a class="brand" href="/">OpenAI Technical Practitioner</a>
 <div class="actions">
 <button class="button" type="button" id="export">Download answers (.md)</button>
-<a class="signout" href="/signout-with-chatgpt?return_to=%2F" target="_top">Sign out</a>
+__WORKBOOK_SIGN_OUT__
 </div>
 </div></header>
 <main class="frame">
