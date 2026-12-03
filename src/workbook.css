@@ -29,6 +29,8 @@ a { color: inherit; }
 .frame { width: min(1200px, 90%); margin-inline: auto; }
 .masthead { position: sticky; top: 0; z-index: 3; background: white; border-bottom: 1px solid var(--line); }
 .bar { min-height: 60px; display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: .15rem 1rem; align-items: center; padding-block: .5rem; }
+.masthead.is-compact .bar { min-height: 46px; padding-block: .18rem; }
+.masthead.is-compact .brand { font-size: .875rem; }
 .participant-strip { border-bottom: 1px solid var(--line); }
 .participant-details { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: .65rem 1rem; width: min(760px, 90%); margin-inline: max(5%, calc((100% - 1200px) / 2)) auto; padding-block: .7rem 1rem; }
 .participant-details label { display: grid; gap: .3rem; font-size: .9rem; font-weight: 600; }
@@ -113,7 +115,9 @@ blockquote { background: #f6f6f7; margin: .8rem 0; padding: .35rem 1rem; border-
 .footer-content { justify-content: space-between; column-gap: 1.5rem; padding-block: .35rem; }
 .footer-brand { column-gap: .4rem; }
 .footer-brand img { max-width: 100%; height: auto; }
-.footer-content p { margin-block: .6rem; }
+.footer-credits { padding-block: .55rem; }
+.footer-credits p { margin: 0; }
+.footer-credits a { font-weight: 600; text-underline-offset: .18em; }
 @media (max-width: 760px) {
   html { scroll-padding-top: 7rem; }
   .bar { grid-template-columns: minmax(0, 1fr) auto; gap: .25rem .6rem; }
@@ -136,6 +140,7 @@ blockquote { background: #f6f6f7; margin: .8rem 0; padding: .35rem 1rem; border-
 
 /* The deck uses white panels and color at the edge of each exercise. */
 .masthead { border-top: 5px solid transparent; border-image: linear-gradient(90deg,#82cdeb 0%,#b4e2f5 28%,#ff94b6 59%,#ff7619 100%) 1; }
+.masthead.is-compact { border-top-width: 2px; }
 .progress-card { background: white; border-color: var(--line); border-top: 5px solid #ff7619; }
 .cell { border-radius: 6px; border-top: 3px solid #777; }
 .activity[data-tone="blue"] .cell { border-top-color: #91d3f2; }

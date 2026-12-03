@@ -9,9 +9,10 @@ const notebookFields = [...fields, ...participantFields, ...diagramFields];
 const progress = document.querySelector("#progress");
 const status = document.querySelector("#save-status");
 const storageId = document.querySelector('meta[name="workbook-storage"]').content;
-const storageKey = "tec01-v3:" + storageId;
-const legacyKey = "tec01-v2:" + storageId;
+const storageKey = "tec01-v4:" + storageId;
+const legacyKeys = ["tec01-v3:" + storageId, "tec01-v2:" + storageId];
 const sidebarKey = "tec01-sidebar:" + storageId;
+const masthead = document.querySelector(".masthead");
 const notebook = document.querySelector("#notebook");
 const sidebar = document.querySelector("#activity-sidebar");
 const sidebarToggle = document.querySelector(".sidebar-toggle");
@@ -44,7 +45,9 @@ function readDiagram(diagram) {
   const from = diagram.querySelector("select").value;
   const condition = diagram.querySelector('[id$="-branch-condition"]').value.trim();
   const destination = diagram.querySelector('[id$="-branch-destination"]').value.trim();
-  const branch = from !== "" && destination ? { from: Number(from), condition, destination } : null;
+  const branch = from !== "" || condition || destination
+    ? { from: from === "" ? null : Number(from), condition, destination }
+    : null;
   return { steps, branch, edited: inputs.some(input => input.value.trim()) || Boolean(branch) };
 }
 
@@ -59,9 +62,9 @@ function renderDiagrams() {
     }
     diagram.querySelector("[data-diagram-branch]").hidden = !branch;
     if (!branch) continue;
-    diagram.querySelector("[data-diagram-branch-from]").textContent = steps[branch.from];
+    diagram.querySelector("[data-diagram-branch-from]").textContent = steps[branch.from] ?? "Choose a branch step";
     diagram.querySelector("[data-diagram-branch-condition]").textContent = branch.condition;
-    diagram.querySelector("[data-diagram-branch-destination]").textContent = branch.destination;
+    diagram.querySelector("[data-diagram-branch-destination]").textContent = branch.destination || "Add a destination";
   }
 }
 
@@ -69,11 +72,16 @@ function sectionStarted(section) {
   return [...section.querySelectorAll("[data-response], [data-diagram-field]")].some(field => field.value.trim());
 }
 
+function readNotebook() {
+  for (const key of [storageKey, ...legacyKeys]) {
+    const saved = localStorage.getItem(key);
+    if (saved !== null) return JSON.parse(saved) ?? {};
+  }
+  return {};
+}
+
 try {
-  const current = localStorage.getItem(storageKey);
-  const snapshot = JSON.parse(current ?? localStorage.getItem(legacyKey) ?? "{}") ?? {};
-  applyNotebook(snapshot);
-  if (current === null) localStorage.setItem(storageKey, JSON.stringify(snapshot));
+  applyNotebook(readNotebook());
 } catch {
   status.textContent = "Saved notebook could not be loaded or migrated in this browser.";
 }
@@ -93,9 +101,9 @@ function updateProgress() {
   renderDiagrams();
 }
 
-function persistNotebook(excludedFields = []) {
-  try {
-    const snapshot = JSON.parse(localStorage.getItem(storageKey) ?? localStorage.getItem(legacyKey) ?? "{}") ?? {};
+async function persistNotebook(excludedFields = []) {
+  const write = () => {
+    const snapshot = readNotebook();
     snapshot.$participant ??= {};
     snapshot.$diagrams ??= {};
     for (const field of dirtyFields) {
@@ -108,14 +116,17 @@ function persistNotebook(excludedFields = []) {
     dirtyFields.clear();
     applyNotebook(snapshot);
     return true;
+  };
+  try {
+    return navigator.locks ? await navigator.locks.request(storageKey, write) : write();
   } catch {
     status.textContent = "Browser storage is unavailable. Download your notebook before leaving.";
     return false;
   }
 }
 
-function save(message) {
-  if (persistNotebook() && status.textContent !== message) status.textContent = message;
+async function save(message) {
+  if (await persistNotebook() && status.textContent !== message) status.textContent = message;
   updateProgress();
 }
 
@@ -133,9 +144,9 @@ for (const section of sections) {
     button.textContent = "Clear block";
     const label = group || section.querySelector("h2").textContent.trim();
     button.setAttribute("aria-label", "Clear block: " + label);
-    button.addEventListener("click", () => {
+    button.addEventListener("click", async () => {
       if (!window.confirm("Clear answers in “" + label + "”?")) return;
-      if (!persistNotebook(answers)) return;
+      if (!await persistNotebook(answers)) return;
       updateProgress();
       status.textContent = "Block cleared.";
       answers[0].focus();
@@ -184,9 +195,21 @@ window.addEventListener("hashchange", () => {
 });
 window.addEventListener("storage", event => {
   if (event.key !== storageKey) return;
-  applyNotebook(JSON.parse(event.newValue ?? "{}") ?? {});
-  updateProgress();
+  try {
+    applyNotebook(readNotebook());
+    updateProgress();
+  } catch {
+    status.textContent = "Saved notebook could not be loaded in this browser.";
+  }
 });
+
+function updateMasthead() {
+  const threshold = masthead.classList.contains("is-compact") ? 24 : 120;
+  masthead.classList.toggle("is-compact", window.scrollY > threshold);
+}
+
+window.addEventListener("scroll", updateMasthead, { passive: true });
+updateMasthead();
 for (const field of notebookFields) {
   field.addEventListener("input", () => {
     dirtyFields.add(field);
@@ -209,11 +232,8 @@ document.addEventListener("click", event => {
   if (!downloadMenu.contains(event.target)) downloadMenu.open = false;
 });
 
-document.querySelector("#resume-writing").addEventListener("click", () => {
-  const selected = sections.find(section => "#" + section.id === location.hash);
-  const recent = sections.findLast(sectionStarted);
-  const section = selected ?? recent ?? sections[0];
-  const next = [...section.querySelectorAll("[data-response]")].find(field => {
+function unansweredPrompt(section) {
+  return [...section.querySelectorAll("[data-response]")].find(field => {
     const label = field.labels[0].textContent.trim();
     if (field.value.trim() || label === "Reason (optional note):") return false;
     if (label !== "If conditional, what is missing?") return true;
@@ -221,6 +241,15 @@ document.querySelector("#resume-writing").addEventListener("click", () => {
     const choice = block?.answers.find(answer => answer.tagName === "SELECT");
     return choice?.value.startsWith("C ") ?? false;
   });
+}
+
+document.querySelector("#resume-writing").addEventListener("click", () => {
+  const selected = sections.find(section => "#" + section.id === location.hash);
+  const started = sections.filter(sectionStarted);
+  const preferred = selected ?? started.at(-1) ?? sections[0];
+  const candidates = [preferred, ...started.filter(section => section !== preferred)];
+  const next = candidates.map(unansweredPrompt).find(Boolean);
+  const section = next?.closest("[data-activity]") ?? preferred;
   if (section !== selected) {
     history.pushState(null, "", "#" + section.id);
     showActivity();
@@ -228,7 +257,7 @@ document.querySelector("#resume-writing").addEventListener("click", () => {
   const target = next ?? section.querySelector("h2");
   target.focus({ preventScroll: true });
   target.scrollIntoView({ block: "center" });
-  if (!next) status.textContent = "No unanswered prompts in this activity.";
+  if (!next) status.textContent = "No unanswered prompts in your started activities.";
 });
 
 function exportData() {

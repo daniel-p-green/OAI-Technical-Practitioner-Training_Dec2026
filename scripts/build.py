@@ -6,6 +6,10 @@ import shutil
 import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
+pdfmake = ROOT / "node_modules/pdfmake"
+if not (pdfmake / "build/pdfmake.min.js").is_file():
+    raise SystemExit("Install PDF build dependencies with npm ci --ignore-scripts, then run npm run build.")
+
 source = subprocess.check_output(
     ["pandoc", "-f", "gfm", "-t", "html", "--wrap=none", ROOT / "README.md"],
     text=True,
@@ -79,7 +83,7 @@ def starter_diagram(slug):
 <fieldset>
 <legend>Optional branch</legend>
 <div class="flow-fields">
-<label>Branch from<select id="{diagram_id}-branch-origin" data-diagram-field><option value="">No branch</option>{options}</select></label>
+<label>Branch from<select id="{diagram_id}-branch-origin" data-diagram-field><option value="">Choose a step</option>{options}</select></label>
 <label>Condition<input id="{diagram_id}-branch-condition" type="text" data-diagram-field maxlength="72"></label>
 <label>Destination or action<input id="{diagram_id}-branch-destination" type="text" data-diagram-field maxlength="84"></label>
 </div>
@@ -259,7 +263,10 @@ __WORKBOOK_SIGN_OUT__
 <img src="/openai-wordmark.svg" alt="OpenAI" width="132" height="59">
 <span>Confidential and proprietary</span>
 </div>
+<div class="footer-credits">
 <p>Training delivered by <strong>Imran Chowdhury</strong></p>
+<p>Interactive Notebook built by <a href="https://www.linkedin.com/in/danielpgreen/">Daniel Green</a></p>
+</div>
 </div>
 </footer>
 </body></html>"""
@@ -268,7 +275,6 @@ output = ROOT / "dist"
 (output / "server").mkdir(parents=True, exist_ok=True)
 (output / ".openai").mkdir(exist_ok=True)
 shutil.copyfile(ROOT / ".openai/hosting.json", output / ".openai/hosting.json")
-pdfmake = ROOT / "node_modules/pdfmake"
 payload = {
     "workbook": document,
     "css": (ROOT / "src/workbook.css").read_text(),

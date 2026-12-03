@@ -1,5 +1,7 @@
 const title = "OpenAI Technical Practitioner Workbook";
 const fileStem = "technical-practitioner-answers";
+const pdfMargins = [46, 46, 46, 48];
+const pdfContentWidth = 612 - pdfMargins[0] - pdfMargins[2];
 
 function mermaidDiagram({ steps, branch }) {
   const label = value => value.replace(/["#&<>\[\]`|\\\r\n]/g, character => "#" + character.charCodeAt(0) + ";");
@@ -10,9 +12,11 @@ function mermaidDiagram({ steps, branch }) {
     if (index > 0) lines.push("  step" + (index - 1) + " --> " + name);
   }
   if (branch) {
-    lines.push('  branch["' + label(branch.destination) + '"]');
-    const condition = branch.condition ? '|"'+ label(branch.condition) + '"|' : "";
-    lines.push("  step" + branch.from + " -.->" + condition + " branch");
+    const origin = branch.from === null ? "branchOrigin" : "step" + branch.from;
+    if (branch.from === null) lines.push('  branchOrigin["Choose a branch step"]');
+    lines.push('  branch["' + label(branch.destination || "Add a destination") + '"]');
+    const edge = branch.condition ? '-. "' + label(branch.condition) + '" .->' : "-.->";
+    lines.push("  " + origin + " " + edge + " branch");
   }
   return lines;
 }
@@ -42,36 +46,57 @@ export function markdownExport({ details, activities }) {
 
 function pdfDiagram({ steps, branch }) {
   const arrow = '<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 12 12"><path d="M1 6h10M7 2l4 4-4 4" fill="none" stroke="#55555c" stroke-width="1.2"/></svg>';
+  const arrowWidth = 12;
+  const cellPadding = 4;
+  const arrowColumnWidth = arrowWidth + 2 * cellPadding;
+  const stepColumnWidth = (pdfContentWidth - (steps.length - 1) * arrowColumnWidth) / steps.length;
+  const layout = {
+    hLineWidth: () => 0, vLineWidth: () => 0,
+    paddingLeft: () => cellPadding, paddingRight: () => cellPadding,
+    paddingTop: () => 8, paddingBottom: () => 8,
+  };
   const row = [];
   const widths = [];
   for (const [index, label] of steps.entries()) {
     if (index > 0) {
-      row.push({ svg: arrow, width: 12, alignment: "center" });
-      widths.push(12);
+      row.push({ svg: arrow, width: arrowWidth, alignment: "center" });
+      widths.push(arrowWidth);
     }
     row.push({ text: label, fillColor: "#e8f6fd", color: "#12435b", bold: true, alignment: "center" });
-    widths.push("*");
+    widths.push(stepColumnWidth - 2 * cellPadding);
   }
   const stack = [
     { text: "Workflow diagram", style: "group" },
     {
       table: { widths, body: [row] },
-      layout: {
-        hLineWidth: () => 0, vLineWidth: () => 0,
-        paddingLeft: () => 4, paddingRight: () => 4,
-        paddingTop: () => 8, paddingBottom: () => 8,
-      },
+      layout,
       fontSize: 9.5,
     },
   ];
   if (branch) {
+    const branchWidth = 184;
+    let branchLeft = 0;
+    const labels = [];
+    if (branch.from === null) {
+      labels.push({ text: "Choose a branch step", color: "#55555c" });
+    } else {
+      const originX = stepColumnWidth / 2 + branch.from * (stepColumnWidth + arrowColumnWidth);
+      branchLeft = Math.max(0, Math.min(originX - branchWidth / 2, pdfContentWidth - branchWidth));
+      stack.push({ canvas: [
+        { type: "line", x1: originX, y1: 0, x2: originX, y2: 17, lineColor: "#945321" },
+        { type: "polyline", points: [{ x: originX - 4, y: 13 }, { x: originX, y: 17 }, { x: originX + 4, y: 13 }], lineColor: "#945321" },
+      ] });
+    }
+    if (branch.condition) labels.push({ text: branch.condition });
+    labels.push({ text: branch.destination || "Add a destination", bold: true });
     stack.push({
-      text: [
-        { text: "Branch from " + steps[branch.from], bold: true },
-        { text: " to " + branch.destination, color: "#593112" },
-        ...(branch.condition ? ["  (" + branch.condition + ")"] : []),
-      ],
-      margin: [0, 7, 0, 0],
+      table: {
+        widths: [branchWidth - 2 * cellPadding],
+        body: [[{ stack: labels, fillColor: "#fff7ed", color: "#593112", alignment: "center" }]],
+      },
+      layout,
+      fontSize: 9.5,
+      margin: [branchLeft, branch.from === null ? 6 : 0, 0, 0],
     });
   }
   return { stack, margin: [0, 0, 0, 9], unbreakable: true };
@@ -101,7 +126,7 @@ export function pdfDefinition({ details, activities }) {
   return {
     info: { title },
     pageSize: "LETTER",
-    pageMargins: [46, 46, 46, 48],
+    pageMargins: pdfMargins,
     defaultStyle: { fontSize: 10.5, lineHeight: 1.23, color: "#0d0d0d" },
     styles: {
       title: { fontSize: 25, bold: true, margin: [0, 0, 0, 4] },
@@ -125,15 +150,23 @@ export function pdfDefinition({ details, activities }) {
 
 let enginePromise;
 function getPdfEngine() {
+  if (globalThis.pdfMake?.createPdf) return Promise.resolve(globalThis.pdfMake);
   if (!enginePromise) {
     enginePromise = new Promise((resolve, reject) => {
       const script = document.createElement("script");
       script.src = "/pdf-engine.js";
+      const fail = message => {
+        clearTimeout(timeout);
+        script.remove();
+        reject(new Error(message));
+      };
+      const timeout = setTimeout(() => fail("PDF engine timed out"), 12000);
       script.addEventListener("load", () => {
+        clearTimeout(timeout);
         if (globalThis.pdfMake?.createPdf) resolve(globalThis.pdfMake);
-        else reject(new Error("PDF engine unavailable"));
+        else fail("PDF engine unavailable");
       }, { once: true });
-      script.addEventListener("error", () => reject(new Error("PDF engine could not load")), { once: true });
+      script.addEventListener("error", () => fail("PDF engine could not load"), { once: true });
       document.head.append(script);
     }).catch(error => {
       enginePromise = undefined;
