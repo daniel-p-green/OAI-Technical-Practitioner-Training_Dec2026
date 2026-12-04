@@ -119,7 +119,9 @@ async function workbookCohortAPI(request, url, env, actor, cohortId, action) {
     await db.prepare(
       `INSERT INTO cohort_members (cohort_id, participant_key, name, updated_at)
        SELECT id, ?, ?, ? FROM cohorts WHERE id = ?
-       ON CONFLICT (cohort_id, participant_key) DO NOTHING`
+       ON CONFLICT (cohort_id, participant_key) DO UPDATE
+       SET name = excluded.name, updated_at = MAX(cohort_members.updated_at, excluded.updated_at)
+       WHERE cohort_members.name <> excluded.name`
     ).bind(storageId, name, new Date().toISOString(), cohortId).run();
     const membership = await cohortMembership(db, cohortId, storageId);
     return membership ? cohortJSON(membership) : cohortError(404, "This cohort link could not be found.");

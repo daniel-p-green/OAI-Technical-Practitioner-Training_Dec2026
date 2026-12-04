@@ -50,7 +50,10 @@ export default {
       } catch {
         return reply("Facilitator dashboard is temporarily unavailable", sharedHeaders, 503);
       }
-      return reply(facilitatorPage, htmlHeaders);
+      return reply(facilitatorPage, {
+        ...htmlHeaders,
+        "Content-Security-Policy": htmlHeaders["Content-Security-Policy"] + "; frame-ancestors 'none'",
+      });
     }
     if (pathname === "/workbook.css") {
       return reply(css, {...sharedHeaders, "Content-Type": "text/css; charset=utf-8"});

@@ -42,10 +42,14 @@ test("the dashboard is cohort-scoped and receives only enrollment and progress",
   const first = await request(create, owner, draft);
   assert.equal(first.status, 201);
   const cohort = await first.json();
-  assert.deepEqual(await (await request(create, owner, draft)).json(), cohort);
+  const retry = await request(create, owner, draft);
+  assert.equal(retry.status, 201);
+  assert.deepEqual(await retry.json(), cohort);
   const { id: otherCohort } = await (await request(create, owner, { name: "Cohort B" })).json();
   assert.equal((await request("/facilitator", participant)).status, 403);
-  assert.equal((await request("/facilitator", facilitator)).status, 200);
+  const facilitatorPage = await request("/facilitator", facilitator);
+  assert.equal(facilitatorPage.status, 200);
+  assert.match(facilitatorPage.headers.get("Content-Security-Policy"), /frame-ancestors 'none'/);
   const dashboard = await (await request(create, facilitator)).json();
   assert.deepEqual(dashboard.cohorts, [cohort]);
   assert.equal(dashboard.activities.length, 10);
@@ -60,9 +64,10 @@ test("the dashboard is cohort-scoped and receives only enrollment and progress",
   assert.equal((await request(`${member}/progress`, otherParticipant, { started: 0, finished: 1 })).status, 403);
   assert.equal((await request(`${member}/progress`, participant, { started: 0, finished: 2 })).status, 200);
   assert.equal((await request(`${member}/progress`, participant, { started: 4, finished: 0 })).status, 200);
+  assert.equal((await request(`${member}/join`, participant, { name: "Updated participant" })).status, 200);
   const roster = await (await request(`${create}/${cohort.id}`, facilitator)).json();
   assert.equal(roster.participants.length, 1);
   const { updatedAt, ...person } = roster.participants[0];
   assert.equal(new Date(updatedAt).toISOString(), updatedAt);
-  assert.deepEqual(person, { name: "Sample participant", started: 6, finished: 2 });
+  assert.deepEqual(person, { name: "Updated participant", started: 6, finished: 2 });
 });

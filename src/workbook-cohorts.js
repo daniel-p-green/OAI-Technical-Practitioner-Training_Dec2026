@@ -4,7 +4,7 @@ async function cohortRequest(path, data, keepalive = false) {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(data),
     keepalive,
-    signal: keepalive ? undefined : AbortSignal.timeout(12000),
+    signal: AbortSignal.timeout(12000),
   };
   const response = await fetch(path, options);
   if (!response.ok) {
@@ -30,6 +30,8 @@ export function setupCohorts(sections, sectionStarted, refreshNotebook) {
   let joined = false;
   let finished = 0;
   let syncTimer;
+  let progressGeneration = 0;
+  const retryDelays = [2000, 6000, 18000];
 
   function option(value, label) {
     const existing = [...selector.options].find(item => item.value === value);
@@ -63,9 +65,9 @@ export function setupCohorts(sections, sectionStarted, refreshNotebook) {
       sectionStarted(section) ? mask | (1 << index) : mask, finished);
   }
 
-  async function sendProgress(marked = finished, keepalive = false) {
+  async function sendProgress(marked = finished) {
     if (!joined) return;
-    const result = await cohortRequest(`${endpoint}/progress`, { started: startedMask() | marked, finished: marked }, keepalive);
+    const result = await cohortRequest(`${endpoint}/progress`, { started: startedMask() | marked, finished: marked }, true);
     if ((finished | result.finished) !== finished) {
       finished |= result.finished;
       showCompletion();
@@ -73,22 +75,34 @@ export function setupCohorts(sections, sectionStarted, refreshNotebook) {
     notice.textContent = sharingNotice;
   }
 
-  function scheduleProgress(delay = 750) {
+  function scheduleProgress(delay = 750, retries = 0) {
     if (!joined) return;
+    const generation = ++progressGeneration;
     clearTimeout(syncTimer);
     syncTimer = setTimeout(async () => {
       syncTimer = undefined;
       try {
         await sendProgress();
       } catch (error) {
+        if (generation !== progressGeneration) return;
         notice.textContent = `${error.message} Your draft is still saved here.`;
-        if (!error.status || error.status >= 500) scheduleProgress(8000);
+        const retryDelay = retryDelays[retries];
+        if (retryDelay && (!error.status || error.status >= 500)) scheduleProgress(retryDelay, retries + 1);
       }
     }, delay);
   }
 
   selector.addEventListener("change", () => {
     location.assign(selector.value ? `/?cohort=${encodeURIComponent(selector.value)}` : "/");
+  });
+  name.addEventListener("change", async () => {
+    const displayName = name.value.trim();
+    if (!joined || !displayName) return;
+    try {
+      applyMembership(await cohortRequest(`${endpoint}/join`, { name: displayName }, true));
+    } catch (error) {
+      notice.textContent = `Couldn’t update your cohort display name. ${error.message}`;
+    }
   });
   join.addEventListener("click", async () => {
     const displayName = name.value.trim();
@@ -124,7 +138,7 @@ export function setupCohorts(sections, sectionStarted, refreshNotebook) {
     if (syncTimer === undefined) return;
     clearTimeout(syncTimer);
     syncTimer = undefined;
-    sendProgress(finished, true).catch(() => {});
+    sendProgress().catch(() => {});
   });
 
   if (id) {
