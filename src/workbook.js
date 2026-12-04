@@ -1,4 +1,5 @@
 import { downloadExport, markdownExport, pdfExport } from "/workbook-export.js";
+import { setupCohorts } from "/workbook-cohorts.js";
 
 const sections = [...document.querySelectorAll("[data-activity]")];
 const links = [...document.querySelectorAll("#activities a")];
@@ -22,6 +23,7 @@ const diagrams = new Map([...document.querySelectorAll("[data-diagram]")].map(di
 ]));
 const blocks = [];
 const dirtyFields = new Set();
+const cohortControls = setupCohorts(sections, sectionStarted, updateProgress);
 
 function fieldStorage(snapshot, field) {
   if (field.hasAttribute("data-participant")) return snapshot.$participant;
@@ -87,10 +89,11 @@ try {
 }
 function updateProgress() {
   let started = 0;
-  for (const section of sections) {
-    const hasAnswers = sectionStarted(section);
+  for (const [index, section] of sections.entries()) {
+    const finished = cohortControls.isFinished(index);
+    const hasAnswers = finished || sectionStarted(section);
     const indicator = document.getElementById("state-" + section.id);
-    indicator.textContent = hasAnswers ? "Started" : "";
+    indicator.textContent = finished ? "Finished" : hasAnswers ? "Started" : "";
     if (hasAnswers) started += 1;
   }
   progress.value = started;
@@ -126,7 +129,10 @@ async function persistNotebook(excludedFields = []) {
 }
 
 async function save(message) {
-  if (await persistNotebook() && status.textContent !== message) status.textContent = message;
+  if (await persistNotebook()) {
+    if (status.textContent !== message) status.textContent = message;
+    cohortControls.scheduleProgress();
+  }
   updateProgress();
 }
 
@@ -147,6 +153,7 @@ for (const section of sections) {
     button.addEventListener("click", async () => {
       if (!window.confirm("Clear answers in “" + label + "”?")) return;
       if (!await persistNotebook(answers)) return;
+      cohortControls.scheduleProgress();
       updateProgress();
       status.textContent = "Block cleared.";
       answers[0].focus();
@@ -269,6 +276,8 @@ function exportData() {
       value: field.value.trim(),
     }));
   const details = entries(participantFields);
+  const cohortName = cohortControls.cohortName();
+  if (cohortName) details.push({ label: "Cohort", value: cohortName });
   const activities = sections.flatMap(section => {
     const answers = entries(section.querySelectorAll("[data-response]"));
     const diagram = diagrams.has(section.id) ? readDiagram(diagrams.get(section.id)) : null;

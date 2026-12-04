@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Facilitator dashboard · TEC01</title>
+  <link rel="stylesheet" href="/workbook.css">
+  <link rel="stylesheet" href="/facilitator.css">
+  <script type="module" src="/facilitator.js"></script>
+</head>
+<body>
+  <a class="skip" href="#facilitator-main">Skip to dashboard</a>
+  <header class="masthead">
+    <div class="frame facilitator-bar">
+      <a class="brand" href="/" aria-label="TEC01 notebook home">TEC01</a>
+      <a class="button button-secondary" href="/">Back to notebook</a>
+    </div>
+  </header>
+  <main class="frame facilitator-main" id="facilitator-main" tabindex="-1">
+    <h1>Facilitator dashboard</h1>
+    <p class="facilitator-intro">See who joined and how far they’ve worked through the notebook. Written answers stay in each participant’s browser.</p>
+
+    <p id="dashboard-status" class="facilitator-status" role="status">Loading cohorts…</p>
+    <button id="retry-dashboard" class="button button-secondary" type="button" hidden>Try again</button>
+    <noscript><p>Enable JavaScript to manage cohorts and view live progress.</p></noscript>
+
+    <details id="create-cohort" class="facilitator-card" hidden>
+      <summary>Create a cohort</summary>
+      <form id="cohort-form" class="facilitator-form">
+        <label for="cohort-name">Cohort name<input id="cohort-name" class="facilitator-input" name="name" maxlength="80" placeholder="e.g. Lawrence · December 2026" required></label>
+        <label for="facilitator-email">Facilitator’s ChatGPT email (optional)<input id="facilitator-email" class="facilitator-input" name="facilitatorEmail" type="email" maxlength="254"></label>
+        <button class="button" type="submit">Create cohort</button>
+        <p id="create-status" class="facilitator-status" role="status"></p>
+      </form>
+    </details>
+
+    <section id="cohort-panel" aria-labelledby="cohorts-heading" hidden>
+      <div class="facilitator-card facilitator-cohorts">
+        <h2 id="cohorts-heading" class="sr-only">Cohort and join link</h2>
+        <label for="cohort-select">Cohort<select id="cohort-select" class="facilitator-input"></select></label>
+        <div>
+          <label for="cohort-link">Participant join link</label>
+          <div class="facilitator-copy">
+            <input class="facilitator-input" id="cohort-link" type="url" readonly>
+            <button class="button button-secondary" id="copy-cohort-link" type="button">Copy link</button>
+          </div>
+          <p id="copy-status" class="facilitator-status" role="status"></p>
+        </div>
+      </div>
+
+      <section aria-labelledby="roster-heading" class="facilitator-roster">
+        <div class="facilitator-roster-head">
+          <div>
+            <h2 id="roster-heading">Participant progress</h2>
+            <p id="roster-status" class="facilitator-status" role="status"></p>
+          </div>
+          <div class="facilitator-roster-controls">
+            <label for="activity-select">Activity<select id="activity-select" class="facilitator-input"></select></label>
+            <button class="button button-secondary" id="refresh-roster" type="button">Refresh</button>
+          </div>
+        </div>
+
+        <dl id="roster-summary" class="facilitator-metrics" hidden>
+          <div><dt>Joined</dt><dd id="count-joined">0</dd></div>
+          <div><dt id="count-started-label">Started an activity</dt><dd id="count-started">0</dd></div>
+          <div><dt id="count-finished-label">Finished all activities</dt><dd id="count-finished">0</dd></div>
+        </dl>
+        <p id="roster-empty" class="facilitator-empty" hidden>Share the join link to start seeing progress here.</p>
+        <table id="roster-table" class="facilitator-table" aria-labelledby="roster-heading" hidden>
+          <colgroup><col class="facilitator-person"><col class="facilitator-progress"><col class="facilitator-time"></colgroup>
+          <thead><tr><th scope="col">Participant</th><th scope="col">Progress</th><th scope="col">Last update</th></tr></thead>
+          <tbody id="roster-rows"></tbody>
+        </table>
+      </section>
+    </section>
+  </main>
+  <footer class="workshop-footer">
+    <div class="frame footer-content">
+      <div class="footer-brand"><img src="/openai-wordmark.svg" alt="OpenAI" width="132" height="59"><span>Confidential and proprietary</span></div>
+      <div class="footer-credits"><p>Interactive Notebook built by <a href="https://www.linkedin.com/in/danielpgreen/">Daniel Green</a></p></div>
+    </div>
+  </footer>
+</body>
+</html>

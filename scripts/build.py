@@ -186,6 +186,7 @@ def activity_markup(index, slug, title, content):
     if in_cell:
         rendered.append("</article>")
     rendered.append('<div class="step-controls">')
+    rendered.append('<button class="button button-secondary" type="button" data-mark-finished hidden>Mark finished</button>')
     if index > 0:
         rendered.append(f'<a class="button previous" href="#{activities[index-1][0]}">Previous activity</a>')
     if index < len(activities) - 1:
@@ -206,6 +207,7 @@ document = f"""<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="workbook-storage" content="__WORKBOOK_STORAGE_ID__">
+<meta name="workbook-cohort" content="__WORKBOOK_COHORT__">
 <title>OpenAI Technical Practitioner Workbook</title>
 <link rel="stylesheet" href="/workbook.css">
 <script type="module" src="/workbook.js"></script>
@@ -219,7 +221,7 @@ document = f"""<!doctype html>
 <rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="M9 5v14M5.7 9h1.1m-1.1 3h1.1"/>
 </svg>
 </button>
-<a class="brand" href="/" aria-label="OpenAI Technical Practitioner workbook"><span class="brand-full">OpenAI Technical Practitioner</span><span class="brand-short">TEC01</span></a>
+<a class="brand" href="__WORKBOOK_HOME__" aria-label="OpenAI Technical Practitioner workbook"><span class="brand-full">OpenAI Technical Practitioner</span><span class="brand-short">TEC01</span></a>
 </div>
 <p class="save-status" id="save-status" role="status"></p>
 <div class="actions">
@@ -236,10 +238,17 @@ document = f"""<!doctype html>
 </header>
 <div class="participant-strip">
 <div class="frame participant-details" role="group" aria-label="Participant details">
-<label for="participant-name">Name<input type="text" id="participant-name" data-participant autocomplete="name"></label>
-<label for="training-location">Training location<input type="text" id="training-location" data-participant></label>
+<label for="participant-name">Name<input type="text" id="participant-name" data-participant autocomplete="name" maxlength="80"></label>
+<label for="workbook-cohort">Cohort<select id="workbook-cohort"><option value="">Independent notebook</option></select></label>
 <label for="training-date">Date<input type="date" id="training-date" data-participant></label>
+<div class="cohort-actions">
+<p id="cohort-status" class="cohort-status" role="status"></p>
+<button id="join-cohort" class="button button-secondary" type="button" hidden>Join cohort</button>
+<a id="facilitator-link" class="icon-button" href="/facilitator" aria-label="Facilitator dashboard" title="Facilitator dashboard" hidden>
+<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3m-4 5v2"/></svg>
+</a>
 <a class="signout" href="/signout-with-chatgpt?return_to=%2F" target="_top">Sign out</a>
+</div>
 </div></div>
 <main class="frame">
 <div class="hero">
@@ -277,8 +286,13 @@ output = ROOT / "dist"
 shutil.copyfile(ROOT / ".openai/hosting.json", output / ".openai/hosting.json")
 payload = {
     "workbook": document,
+    "activityTitles": [unescape(title.split(". ", 1)[-1]) for _, title, _ in activities],
     "css": (ROOT / "src/workbook.css").read_text(),
     "script": (ROOT / "src/workbook.js").read_text(),
+    "cohortScript": (ROOT / "src/workbook-cohorts.js").read_text(),
+    "facilitatorPage": (ROOT / "src/facilitator.html").read_text(),
+    "facilitatorScript": (ROOT / "src/facilitator.js").read_text(),
+    "facilitatorCss": (ROOT / "src/facilitator.css").read_text(),
     "exportScript": (ROOT / "src/workbook-export.js").read_text(),
     "pdfEngine": "\n".join([
         "/*\n" + (pdfmake / "LICENSE").read_text() + "\n*/",
@@ -288,5 +302,6 @@ payload = {
     "wordmark": (ROOT / "src/openai-wordmark.svg").read_text(),
 }
 worker = "\n".join(f"const {name} = {json.dumps(value)};" for name, value in payload.items())
-(output / "server/index.js").write_text(worker + "\n" + (ROOT / "src/worker.js").read_text())
+server_sources = [ROOT / "src/cohort-api.js", ROOT / "src/worker.js"]
+(output / "server/index.js").write_text("\n".join([worker, *(path.read_text() for path in server_sources)]))
 print(f"Built {len(markup)} sections with {sum(count for _, count in markup)} response fields.")
