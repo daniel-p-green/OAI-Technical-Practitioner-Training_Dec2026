@@ -1,0 +1,115 @@
+.facilitator-bar {
+  min-height: 60px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .8rem;
+  padding-block: .5rem;
+}
+.facilitator-main {
+  padding-block: clamp(2rem, 5vw, 3.8rem) clamp(2.5rem, 6vw, 5rem);
+  min-height: 70vh;
+}
+.facilitator-main h1 {
+  font-size: clamp(2.3rem, 5.1vw, 4.3rem);
+  margin-block: 0 .7rem;
+}
+.facilitator-main h2 { margin: 0; font-size: clamp(1.45rem, 3vw, 2rem); }
+.facilitator-intro { color: var(--muted); max-width: 64ch; margin-block: 0 1.5rem; }
+.facilitator-card {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fafafa;
+  padding: clamp(.9rem, 2.5vw, 1.25rem);
+  margin-block: 1rem;
+}
+.facilitator-card summary { cursor: pointer; font-weight: 600; width: fit-content; }
+.facilitator-card label, .facilitator-roster-controls label {
+  display: block;
+  font-size: .9rem;
+  font-weight: 600;
+  min-width: 0;
+}
+.facilitator-input {
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  min-height: 44px;
+  padding: .55rem .7rem;
+  margin-top: .35rem;
+  border: 1px solid #bdbdc6;
+  border-radius: 8px;
+  background: white;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 400;
+}
+.facilitator-copy, .facilitator-form, .facilitator-roster-controls {
+  display: flex;
+  align-items: end;
+  gap: .5rem;
+}
+.facilitator-copy .button, .facilitator-form .button, .facilitator-roster-controls .button {
+  flex: none;
+  min-height: 44px;
+}
+.facilitator-form { flex-wrap: wrap; margin-top: .85rem; }
+.facilitator-form label { flex: 1 1 14rem; }
+.facilitator-form .facilitator-status { flex-basis: 100%; }
+.facilitator-cohorts {
+  display: grid;
+  grid-template-columns: minmax(12rem, 1fr) minmax(0, 1.65fr);
+  gap: .8rem 1rem;
+  align-items: start;
+}
+.facilitator-status { color: var(--muted); font-size: .875rem; margin-block: .45rem 0; }
+.facilitator-status:empty { display: none; }
+.facilitator-status[data-error] { color: #8f2d13; }
+.facilitator-roster { margin-top: 2.2rem; }
+.facilitator-roster-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: end;
+  gap: .7rem 1rem;
+  margin-bottom: 1rem;
+}
+.facilitator-roster-controls { min-width: 0; max-width: 100%; }
+.facilitator-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .6rem;
+  margin: 0 0 1rem;
+}
+.facilitator-metrics div {
+  min-width: 0;
+  display: grid;
+  align-content: start;
+  padding: .65rem clamp(.55rem, 2vw, 1rem);
+  background: var(--sky);
+  border: 1px solid var(--sky-line);
+  border-radius: 8px;
+}
+.facilitator-metrics dt { font-size: .875rem; line-height: 1.3; overflow-wrap: anywhere; }
+.facilitator-metrics dd { grid-row: 1; color: #12435b; font-size: 1.7rem; font-weight: 600; margin: 0; }
+.facilitator-empty { color: var(--muted); border-top: 1px solid var(--line); padding-top: .75rem; }
+.facilitator-table { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: .925rem; }
+.facilitator-person { width: 39%; }
+.facilitator-progress { width: 34%; }
+.facilitator-time { width: 27%; }
+.facilitator-table th, .facilitator-table td {
+  padding: .58rem clamp(.35rem, 1.5vw, .82rem);
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.facilitator-table thead { background: #f4f4f5; }
+.facilitator-table tbody th { font-weight: 600; }
+.facilitator-table time { color: var(--muted); font-variant-numeric: tabular-nums; }
+@media (max-width: 640px) {
+  .facilitator-cohorts { grid-template-columns: minmax(0, 1fr); }
+  .facilitator-roster-controls { width: 100%; }
+  .facilitator-roster-controls label { flex: 1; }
+  .facilitator-table { font-size: .875rem; }
+}
